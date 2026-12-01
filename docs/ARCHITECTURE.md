@@ -28,3 +28,9 @@ Nginx 保留 /api/marketing/** 兼容路径，并将它改写到网关的 /api/*
 ## 4. 本地运行
 
 Compose 的 marketing-extraction profile 启动抽奖、积分、优惠券、会员和物流等拆分后的领域服务。完整栈还包含商城服务、网关、Nacos、MySQL、Redis、RabbitMQ、Seata 和 Nginx。旧商城单体仅通过 rollback profile 按需启动。
+
+## 5. 抽奖业务
+
+抽奖是本项目在黑马商城上新增的核心营销能力。`lottery-service` 处理活动资格、权重抽奖、库存扣减、抽奖订单和中奖权益；RabbitMQ 代码用于抽奖提交后的次数结算、失败补偿和奖励发放，不参与中奖计算本身。
+
+并发保护和消息队列事件的完整链路，以及默认 Compose 配置中的启用限制，见[抽奖架构说明](LOTTERY_ARCHITECTURE.md)。

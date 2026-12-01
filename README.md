@@ -1,6 +1,15 @@
 # HMall Lottery 微服务工程
 
-本仓库将黑马商城与 LuckyHub 业务按领域拆分为独立微服务；旧的整合版营销服务已移除。
+本项目以“在黑马商城中增加抽奖营销”为主线。黑马商城提供用户、商品、订单等业务底座，抽奖服务负责活动、奖品、抽奖订单和中奖权益；积分、优惠券、会员与履约服务承接对应奖励。旧的整合版营销服务已移除。
+
+## 抽奖是项目的核心新增业务
+
+- 用户通过 `POST /api/lottery/draws` 参加活动，支持单抽和十连抽；请求携带 UUID `requestId`，可用它查询或安全重试同一笔抽奖。
+- 抽奖服务按奖品权重和未中奖权重计算结果，并在 MySQL 中原子扣减奖品库存，保存抽奖订单、中奖记录和待发放权益。
+- 并发控制由按“活动 + 用户”隔离的 Redisson 锁、请求幂等、数据库库存条件更新和抽奖次数账户行锁共同完成。RabbitMQ 不负责抽奖算法或库存裁决；它承接提交后的次数确认、失败补偿和奖励发放事件。
+- 抽奖涉及的业务流程、并发保护、Outbox 与 RabbitMQ 链路，以及当前 Compose 的启用状态，见[抽奖架构说明](docs/LOTTERY_ARCHITECTURE.md)。
+
+> 默认 Compose 把 `LOTTERY_OUTBOX_ENABLED` 设为 `false`，所以抽奖消息链路没有在默认栈中启用；启用条件见抽奖架构说明。
 
 ## 当前目录
 
@@ -11,6 +20,7 @@
 - mysql：数据库初始化、分库迁移和历史业务数据迁移。
 - nginx：Portal/Admin 静态前端和 Nginx 配置。
 - tests：融合工作区结构与集成契约测试。
+
 ## 本地运行与验证
 
 本仓库统一使用 JDK 17、Spring Boot 4.0.8 和 Maven 3.9+。运行 `mvn -version` 时必须显示 Java 17；IDEA 的 Project SDK、Maven Runner JRE 和各 Spring Boot 运行配置也应选择 JDK 17。
