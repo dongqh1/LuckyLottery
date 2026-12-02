@@ -2,10 +2,8 @@ package com.dongqh.lottery.service.draweligibility;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.dongqh.hmapi.client.CouponClient;
-import com.dongqh.hmapi.client.ItemClient;
 import com.dongqh.hmapi.client.MembershipClient;
 import com.dongqh.hmapi.dto.CouponRewardTemplateDTO;
-import com.dongqh.hmapi.dto.ItemDTO;
 import com.dongqh.hmapi.dto.MembershipRewardProductDTO;
 import com.dongqh.lottery.config.LotteryProperties;
 import com.dongqh.lottery.domain.model.draweligibility.DrawEligibility;
@@ -43,20 +41,18 @@ public class DrawEligibilityService {
     private final ActivityPrizeMapper activityPrizes;
     private final PrizeCatalogMapper prizes;
     private final RewardDefinitionMapper rewardDefinitions;
-    private final ItemClient items;
     private final CouponClient coupons;
     private final MembershipClient memberships;
     private final Clock clock;
 
     public DrawEligibilityService(ActivityMapper activities, ActivityPrizeMapper activityPrizes,
                                   PrizeCatalogMapper prizes, RewardDefinitionMapper rewardDefinitions,
-                                  ItemClient items, CouponClient coupons, MembershipClient memberships,
+                                  CouponClient coupons, MembershipClient memberships,
                                   LotteryProperties properties) {
         this.activities = activities;
         this.activityPrizes = activityPrizes;
         this.prizes = prizes;
         this.rewardDefinitions = rewardDefinitions;
-        this.items = items;
         this.coupons = coupons;
         this.memberships = memberships;
         this.clock = Clock.system(properties.zoneId());
@@ -105,17 +101,11 @@ public class DrawEligibilityService {
     private TargetIndex loadTargets(List<RewardDefinitionRow> definitions) {
         List<Long> couponIds = targetIds(definitions, RewardType.COUPON);
         List<Long> membershipIds = targetIds(definitions, RewardType.MEMBERSHIP);
-        List<Long> itemIds = targetIds(definitions, RewardType.PRODUCT);
         Map<Long, CouponRewardTemplateDTO> couponById = couponIds.stream().collect(Collectors.toMap(
                 Function.identity(), coupons::getRewardTemplate));
         Map<Long, MembershipRewardProductDTO> membershipById = membershipIds.stream().collect(Collectors.toMap(
                 Function.identity(), memberships::getRewardProduct));
-        List<ItemDTO> foundItems = itemIds.isEmpty() ? List.of() : items.queryItemByIds(itemIds);
-        Map<Long, ItemDTO> itemById = foundItems == null ? Map.of() : foundItems.stream()
-                .filter(Objects::nonNull)
-                .filter(item -> item.getId() != null)
-                .collect(Collectors.toMap(ItemDTO::getId, Function.identity(), (left, right) -> left));
-        return new TargetIndex(couponById, membershipById, itemById);
+        return new TargetIndex(couponById, membershipById);
     }
 
     private List<Long> targetIds(List<RewardDefinitionRow> definitions, RewardType type) {
@@ -167,15 +157,7 @@ public class DrawEligibilityService {
                     throw error(LotteryErrorCode.DRAW_WEIGHT_INVALID);
                 }
             }
-            case PRODUCT -> {
-                requireDiscrete(definition);
-                ItemDTO item = targets.items().get(requiredTarget(definition));
-                if (item == null || !Integer.valueOf(ENABLED).equals(item.getStatus())
-                        || item.getStock() == null || item.getStock() <= 0 || item.getName() == null
-                        || item.getName().isBlank()) {
-                    throw error(LotteryErrorCode.DRAW_WEIGHT_INVALID);
-                }
-            }
+            case PRODUCT -> throw error(LotteryErrorCode.DRAW_WEIGHT_INVALID);
         }
     }
 
@@ -201,7 +183,6 @@ public class DrawEligibilityService {
     }
 
     private record TargetIndex(Map<Long, CouponRewardTemplateDTO> coupons,
-                               Map<Long, MembershipRewardProductDTO> memberships,
-                               Map<Long, ItemDTO> items) {
+                               Map<Long, MembershipRewardProductDTO> memberships) {
     }
 }

@@ -31,7 +31,7 @@ class UserBenefitModelContractTests {
     }
 
     @Test
-    void benefitFieldsMapEverySchemaColumnWithTheExpectedTypes() throws IOException, NoSuchFieldException {
+    void benefitModelMapsActiveFieldsAndLeavesLegacyShippingColumnsUnused() throws IOException, NoSuchFieldException {
         List<Column> columns = List.of(
                 new Column("id", "id", Long.class),
                 new Column("drawRecordId", "draw_record_id", Long.class),
@@ -42,15 +42,13 @@ class UserBenefitModelContractTests {
                 new Column("grantError", "grant_error", String.class),
                 new Column("obtainedAt", "obtained_at", LocalDateTime.class),
                 new Column("expireAt", "expire_at", LocalDateTime.class),
-                new Column("claimDeadline", "claim_deadline", LocalDateTime.class),
-                new Column("claimedAt", "claimed_at", LocalDateTime.class),
-                new Column("shippingOrderId", "shipping_order_id", Long.class),
                 new Column("createdAt", "created_at", LocalDateTime.class),
                 new Column("updatedAt", "updated_at", LocalDateTime.class));
 
         assertThat(UserBenefitRow.class.getAnnotation(TableName.class).value()).isEqualTo("user_benefit");
         assertThat(mappedColumns()).containsExactlyInAnyOrderElementsOf(columns.stream().map(Column::sql).toList());
-        assertThat(schemaColumns()).containsExactlyInAnyOrderElementsOf(columns.stream().map(Column::sql).toList());
+        assertThat(schemaColumns()).containsAll(columns.stream().map(Column::sql).toList());
+        assertThat(mappedColumns()).doesNotContain("claim_deadline", "claimed_at", "shipping_order_id");
 
         for (Column column : columns) {
             Field field = UserBenefitRow.class.getDeclaredField(column.field());

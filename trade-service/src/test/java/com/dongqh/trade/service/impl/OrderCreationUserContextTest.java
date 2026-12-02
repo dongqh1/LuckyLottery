@@ -11,13 +11,11 @@ import com.dongqh.trade.domain.po.Order;
 import com.dongqh.trade.marketing.CouponCheckoutClient;
 import com.dongqh.trade.marketing.MembershipBenefitClient;
 import com.dongqh.trade.marketing.MembershipBenefitView;
-import com.dongqh.trade.messaging.TradeOutboxService;
 import com.dongqh.trade.service.IOrderDetailService;
 import com.dongqh.trade.service.IOrderLogisticsService;
 import com.hmall.common.utils.UserContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -43,7 +41,6 @@ class OrderCreationUserContextTest {
     void createsOrderForCurrentUser() {
         ItemClient itemClient = mock(ItemClient.class);
         IOrderDetailService detailService = mock(IOrderDetailService.class);
-        TradeOutboxService outbox = mock(TradeOutboxService.class);
         UserClient userClient = mock(UserClient.class);
         IOrderLogisticsService logisticsService = mock(IOrderLogisticsService.class);
         MembershipBenefitClient membershipClient = mock(MembershipBenefitClient.class);
@@ -51,7 +48,6 @@ class OrderCreationUserContextTest {
                 itemClient,
                 mock(PayClient.class),
                 detailService,
-                outbox,
                 userClient,
                 logisticsService,
                 membershipClient,
@@ -86,11 +82,5 @@ class OrderCreationUserContextTest {
         ArgumentCaptor<Order> savedOrder = ArgumentCaptor.forClass(Order.class);
         verify(service).save(savedOrder.capture());
         assertThat(savedOrder.getValue().getUserId()).isEqualTo(7L);
-        ArgumentCaptor<com.dongqh.hmapi.dto.OrderCreatedMessage> event =
-                ArgumentCaptor.forClass(com.dongqh.hmapi.dto.OrderCreatedMessage.class);
-        verify(outbox).append(event.capture());
-        assertThat(event.getValue().orderId()).isEqualTo(9001L);
-        assertThat(event.getValue().userId()).isEqualTo(7L);
-        assertThat(event.getValue().itemIds()).containsExactly(1001L);
     }
 }

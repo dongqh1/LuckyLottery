@@ -25,7 +25,7 @@ import com.dongqh.lottery.mapper.prizecatalog.PrizeCatalogMapper;
 import com.dongqh.lottery.mapper.prizecatalog.RewardDefinitionMapper;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
 import com.dongqh.lottery.outbox.event.DrawEventType;
-import com.dongqh.lottery.outbox.event.PrizeFulfillmentRequestedEvent;
+import com.dongqh.lottery.outbox.event.PrizeRewardRequestedEvent;
 import com.dongqh.lottery.outbox.mapper.LotteryRewardQuarantineMapper;
 import com.dongqh.lottery.outbox.mapper.MessageConsumeRecordMapper;
 import com.dongqh.lottery.service.drawchance.DrawChanceReservationService;
@@ -117,7 +117,7 @@ class LotteryRewardDispatchServiceTests {
         MessageConsumeRecordMapper consumeRecords = mock(MessageConsumeRecordMapper.class);
         DrawChanceReservationService drawChances = mock(DrawChanceReservationService.class);
 
-        var payload = new PrizeFulfillmentRequestedEvent(41L, 31L, 51L);
+        var payload = new PrizeRewardRequestedEvent(41L, 31L, 51L);
         var envelope = DrawEventEnvelope.create(DrawEventType.PRIZE_FULFILLMENT_REQUESTED,
                 "request-11", 7L, 9L, 11L, LocalDateTime.of(2026, 10, 20, 12, 0), payload, json);
         DrawOrderRow order = new DrawOrderRow();
@@ -179,7 +179,7 @@ class LotteryRewardDispatchServiceTests {
     }
 
     private record Fixture(LotteryRewardDispatchService service, DrawEventEnvelope envelope,
-                           PrizeFulfillmentRequestedEvent payload, CouponClient coupons,
+                           PrizeRewardRequestedEvent payload, CouponClient coupons,
                            PointsClient points, MembershipClient memberships,
                            UserBenefitMapper benefits, LotteryRewardQuarantineMapper quarantines,
                            MessageConsumeRecordMapper consumeRecords) { }

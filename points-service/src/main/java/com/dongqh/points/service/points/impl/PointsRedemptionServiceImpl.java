@@ -2,16 +2,12 @@ package com.dongqh.points.service.points.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.dongqh.hmapi.client.LogisticsClient;
-import com.dongqh.hmapi.dto.CreateShippingOrderRequest;
-import com.dongqh.hmapi.dto.ShippingOrderDTO;
 import com.dongqh.hmapi.dto.InternalServiceErrorDTO;
 import com.dongqh.points.domain.dto.points.CreatePointsRedemptionCommand;
 import com.dongqh.points.domain.dto.points.PointsMutationCommand;
 import com.dongqh.points.domain.dto.points.PointsRedemptionQuery;
 import com.dongqh.points.domain.dto.points.PointsReversalCommand;
 import com.dongqh.points.domain.dto.points.ReversePointsRedemptionCommand;
-import com.dongqh.points.domain.po.points.PointsRedemptionOffer;
 import com.dongqh.points.domain.po.points.PointsRedemptionOrder;
 import com.dongqh.points.enums.points.PointsBusinessType;
 import com.dongqh.points.enums.points.PointsErrorCode;
@@ -22,13 +18,11 @@ import com.dongqh.points.domain.exception.PointsDomainException;
 import com.dongqh.points.integration.PointsIntegrationService;
 import com.dongqh.points.mapper.points.PointsRedemptionOrderMapper;
 import com.dongqh.points.service.points.PointsAccountService;
-import com.dongqh.points.service.points.PointsRedemptionOfferService;
 import com.dongqh.points.service.points.PointsRedemptionService;
 import com.dongqh.points.service.points.PointsRedemptionStateService;
 
 import com.dongqh.points.domain.vo.points.PointsPageResponse;
 import com.dongqh.points.domain.vo.points.PointsRedemptionView;
-import com.dongqh.points.domain.vo.points.PointsShippingAddressView;
 import feign.FeignException;
 import org.springframework.stereotype.Service;
 
@@ -37,44 +31,35 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 public class PointsRedemptionServiceImpl implements PointsRedemptionService {
 
     private final PointsIntegrationService integration;
     private final PointsAccountService accounts;
-    private final PointsRedemptionOfferService offers;
     private final PointsRedemptionStateService state;
     private final PointsRedemptionOrderMapper orders;
-    private final LogisticsClient logistics;
 
     public PointsRedemptionServiceImpl(
             PointsIntegrationService integration,
             PointsAccountService accounts,
-            PointsRedemptionOfferService offers,
             PointsRedemptionStateService state,
-            PointsRedemptionOrderMapper orders,
-            LogisticsClient logistics
+            PointsRedemptionOrderMapper orders
     ) {
         this.integration = integration;
         this.accounts = accounts;
-        this.offers = offers;
         this.state = state;
         this.orders = orders;
-        this.logistics = logistics;
     }
 
     @Override
-    public PointsRedemptionView create(long userId, String authorization, CreatePointsRedemptionCommand command) {
+    public PointsRedemptionView create(long userId, CreatePointsRedemptionCommand command) {
         if (userId <= 0 || command == null || command.redemptionNo() == null
                 || command.redemptionNo().isBlank() || command.redemptionNo().trim().length() > 64
-                || command.quantity() == null || command.quantity() <= 0
-                || ((command.skuId() == null) == (command.offerId() == null))) {
+                || command.quantity() == null || command.quantity() <= 0 || command.skuId() == null) {
             throw error(PointsErrorCode.POINTS_AMOUNT_INVALID);
         }
         String redemptionNo = command.redemptionNo().trim();
@@ -98,7 +83,7 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
         }
 
         try {
-            return process(redemptionNo, authorization);
+            return process(redemptionNo);
         } catch (StepExecutionFailure failure) {
             RuntimeException cause = failure.failure();
             PointsErrorCode mapped = cause instanceof PointsDomainException domain
@@ -140,9 +125,8 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
                 .orderByDesc(PointsRedemptionOrder::getId);
         Page<PointsRedemptionOrder> result = orders.selectPage(
                 new Page<>(query.getPage(), query.getSize()), wrapper);
-        Map<Long, ShippingOrderDTO> shipping = shippingByIds(result.getRecords());
         List<PointsRedemptionView> records = result.getRecords().stream()
-                .map(order -> view(order, shipping.get(order.getShippingOrderId()))).toList();
+                .map(this::view).toList();
         return new PointsPageResponse<>(records, result.getTotal(), result.getCurrent(),
                 result.getSize(), result.getPages());
     }
@@ -164,28 +148,10 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
                 }
                 return current;
             }
-            if (current.getStatus() != PointsRedemptionStatus.COMPLETED || current.getShippingOrderId() != null
+            if (current.getStatus() != PointsRedemptionStatus.COMPLETED
+                    || current.getSkuId() == null || current.getProductType() != PointsProductType.VIRTUAL
                     || (current.getReversalNo() != null && !Objects.equals(current.getReversalNo(), reversalNo))) {
                 throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
-            }
-            if (current.getOfferId() != null) {
-                if (orders.claimReversalNo(redemptionNo, reversalNo) != 1) {
-                    throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
-                }
-                try {
-                    accounts.reverseDebit(new PointsReversalCommand(current.getUserId(),
-                            PointsBusinessType.REDEMPTION, redemptionNo, reversalNo, bounded(reason)));
-                } catch (PointsDomainException exception) {
-                    if (exception.errorCode() == PointsErrorCode.POINTS_REVERSAL_CONFLICT) {
-                        throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
-                    }
-                    throw exception;
-                }
-                offers.restoreStock(current.getOfferId(), current.getQuantity());
-                if (orders.reverseCompleted(redemptionNo, reversalNo, bounded(reason)) != 1) {
-                    throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
-                }
-                return require(redemptionNo);
             }
             if (orders.claimReversalNo(redemptionNo, reversalNo) != 1) {
                 throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
@@ -216,7 +182,7 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
         return view(require(redemptionNo));
     }
 
-    private PointsRedemptionView process(String redemptionNo, String authorization) {
+    private PointsRedemptionView process(String redemptionNo) {
         while (true) {
             PointsRedemptionOrder order = require(redemptionNo);
             if (order.getStatus() == PointsRedemptionStatus.COMPLETED) {
@@ -231,24 +197,21 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
                     withStepLock(redemptionNo, current -> {
                         if (!processingAt(current, PointsRedemptionStep.CLAIMED)) return null;
                         if (current.getSkuId() == null) {
-                            state.reserveOfferStock(redemptionNo, current.getOfferId(), current.getQuantity());
-                        } else {
-                            integration.reserve(current.getSkuId(), current.getQuantity(), current.getRedemptionNo());
-                            advanceLocked(current, PointsRedemptionStep.SKU_RESERVED);
+                            throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
                         }
+                        integration.reserve(current.getSkuId(), current.getQuantity(), current.getRedemptionNo());
+                        advanceLocked(current, PointsRedemptionStep.SKU_RESERVED);
                         return null;
                     });
                 }
-                case SKU_RESERVED, OFFER_RESERVED -> {
+                case OFFER_RESERVED -> throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
+                case SKU_RESERVED -> {
                     withStepLock(redemptionNo, current -> {
-                        if (current.getStatus() != PointsRedemptionStatus.PROCESSING
-                                || (current.getProcessStep() != PointsRedemptionStep.SKU_RESERVED
-                                && current.getProcessStep() != PointsRedemptionStep.OFFER_RESERVED)) {
+                        if (!processingAt(current, PointsRedemptionStep.SKU_RESERVED)) {
                             return null;
                         }
                         accounts.debit(new PointsMutationCommand(current.getUserId(), PointsBusinessType.REDEMPTION,
-                                redemptionNo, current.getTotalPoints(), current.getOfferId() == null
-                                ? "积分兑换商品" : "积分兑换商城商品"));
+                                redemptionNo, current.getTotalPoints(), "积分兑换虚拟权益"));
                         advanceLocked(current, PointsRedemptionStep.POINTS_DEBITED);
                         return null;
                     });
@@ -256,42 +219,18 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
                 case POINTS_DEBITED -> {
                     withStepLock(redemptionNo, current -> {
                         if (!processingAt(current, PointsRedemptionStep.POINTS_DEBITED)) return null;
-                        if (current.getSkuId() != null) {
-                            integration.confirm(redemptionNo);
+                        if (current.getSkuId() == null) {
+                            throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
                         }
+                        integration.confirm(redemptionNo);
                         advanceLocked(current, PointsRedemptionStep.SKU_CONFIRMED);
                         return null;
                     });
                 }
                 case SKU_CONFIRMED -> {
-                    withStepLock(redemptionNo, current -> {
-                        if (!processingAt(current, PointsRedemptionStep.SKU_CONFIRMED)) return null;
-                        if (current.getProductType() != PointsProductType.PHYSICAL) {
-                            completeLocked(current, null);
-                            return null;
-                        }
-                        if (authorization == null || authorization.isBlank()) {
-                            throw error(PointsErrorCode.REDEMPTION_ADDRESS_INVALID);
-                        }
-                        ShippingOrderDTO accepted = logistics.createShippingOrder(authorization,
-                                new CreateShippingOrderRequest("POINTS_REDEMPTION",
-                                        String.valueOf(current.getId()), current.getUserId(), current.getAddressId(),
-                                        current.getHmallItemId(), current.getSkuCode(), current.getProductName(),
-                                        current.getImageUrl(), current.getQuantity()));
-                        if (accepted == null || accepted.id() == null) {
-                            throw new IllegalStateException("Fulfillment未返回已持久化的发货单");
-                        }
-                        if (orders.attachShippingOrder(redemptionNo, accepted.id()) != 1) {
-                            PointsRedemptionOrder winner = require(redemptionNo);
-                            if (!Objects.equals(winner.getShippingOrderId(), accepted.id())
-                                    || winner.getProcessStep() != PointsRedemptionStep.FULFILLMENT_ACCEPTED) {
-                                throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
-                            }
-                        }
-                        return null;
-                    });
+                    complete(redemptionNo);
                 }
-                case FULFILLMENT_ACCEPTED -> complete(redemptionNo, order.getShippingOrderId());
+                case FULFILLMENT_ACCEPTED -> throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
                 case COMPENSATING_POINTS, COMPENSATING_SKU, COMPENSATING_OFFER -> {
                     resumeCompensation(redemptionNo);
                 }
@@ -319,8 +258,7 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
             }
             PointsRedemptionStep current = order.getProcessStep();
             if (current == PointsRedemptionStep.COMPENSATING_POINTS
-                    || current == PointsRedemptionStep.COMPENSATING_SKU
-                    || current == PointsRedemptionStep.COMPENSATING_OFFER) {
+                    || current == PointsRedemptionStep.COMPENSATING_SKU) {
                 return true;
             }
             if (current != expectedStep) {
@@ -339,9 +277,7 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
             }
             PointsRedemptionStep compensation = current == PointsRedemptionStep.POINTS_DEBITED
                     || current == PointsRedemptionStep.SKU_CONFIRMED
-                    ? PointsRedemptionStep.COMPENSATING_POINTS
-                    : order.getSkuId() == null
-                    ? PointsRedemptionStep.COMPENSATING_OFFER : PointsRedemptionStep.COMPENSATING_SKU;
+                    ? PointsRedemptionStep.COMPENSATING_POINTS : PointsRedemptionStep.COMPENSATING_SKU;
             if (orders.setCompensation(redemptionNo, current.name(), compensation.name(), failure.name(),
                     bounded(failure.message())) != 1) {
                 throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
@@ -372,9 +308,7 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
                         accounts.reverseDebit(new PointsReversalCommand(current.getUserId(),
                                 PointsBusinessType.REDEMPTION, redemptionNo, redemptionNo + ":COMPENSATE",
                                 current.getFailureReason()));
-                        PointsRedemptionStep next = current.getSkuId() == null
-                                ? PointsRedemptionStep.COMPENSATING_OFFER : PointsRedemptionStep.COMPENSATING_SKU;
-                        advanceLocked(current, next);
+                        advanceLocked(current, PointsRedemptionStep.COMPENSATING_SKU);
                         return null;
                     });
                 }
@@ -389,10 +323,6 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
                         return null;
                     });
                 }
-                case COMPENSATING_OFFER -> {
-                    state.compensateOfferStock(redemptionNo);
-                    return;
-                }
                 case COMPENSATED -> {
                     return;
                 }
@@ -401,25 +331,21 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
         }
     }
 
-    private void complete(String redemptionNo, Long shippingOrderId) {
+    private void complete(String redemptionNo) {
         state.withLockedOrder(redemptionNo, order -> {
-            completeLocked(order, shippingOrderId);
+            completeLocked(order);
             return null;
         });
     }
 
-    private void completeLocked(PointsRedemptionOrder order, Long shippingOrderId) {
+    private void completeLocked(PointsRedemptionOrder order) {
         if (order.getStatus() == PointsRedemptionStatus.COMPLETED
                 || order.getStatus() == PointsRedemptionStatus.REVERSED) {
-            if (!Objects.equals(order.getShippingOrderId(), shippingOrderId)) {
-                throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
-            }
             return;
         }
-        PointsRedemptionStep expectedStep = shippingOrderId == null
-                ? PointsRedemptionStep.SKU_CONFIRMED : PointsRedemptionStep.FULFILLMENT_ACCEPTED;
+        PointsRedemptionStep expectedStep = PointsRedemptionStep.SKU_CONFIRMED;
         if (!processingAt(order, expectedStep)
-                || orders.complete(order.getRedemptionNo(), expectedStep.name(), shippingOrderId) != 1) {
+                || orders.complete(order.getRedemptionNo(), expectedStep.name()) != 1) {
             throw error(PointsErrorCode.REDEMPTION_STATE_CONFLICT);
         }
     }
@@ -461,52 +387,33 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
         order.setRedemptionNo(redemptionNo);
         order.setUserId(userId);
         order.setQuantity(command.quantity());
-        order.setAddressId(command.addressId());
         order.setRequestFingerprint(fingerprint);
         order.setStatus(PointsRedemptionStatus.PROCESSING);
         order.setProcessStep(PointsRedemptionStep.CLAIMED);
 
-        if (command.offerId() != null) {
-            PointsRedemptionOffer offer = offers.requireAvailable(command.offerId());
-            order.setOfferId(offer.getId());
-            order.setHmallItemId(offer.getHmallItemId());
-            order.setUnitPoints(offer.getUnitPoints());
-            order.setCashPriceCent(offer.getCashPriceCent());
-            order.setProductCode("HMALL-ITEM-" + offer.getHmallItemId());
-            order.setProductName(offer.getItemName());
-            order.setSkuCode("HMALL-ITEM-" + offer.getHmallItemId());
-            order.setSkuName(offer.getItemName());
-            order.setProductType(PointsProductType.PHYSICAL);
-            order.setImageUrl(offer.getImageUrl());
-        } else {
-            PointsIntegrationService.RedeemableSkuSnapshot sku = integration.getRedeemableSku(command.skuId())
-                    .orElseThrow(() -> error(PointsErrorCode.REDEMPTION_SKU_UNAVAILABLE));
-            order.setSkuId(sku.skuId());
-            order.setUnitPoints(sku.pointsPrice());
-            order.setProductCode(sku.productCode());
-            order.setProductName(sku.productName());
-            order.setSkuCode(sku.skuCode());
-            order.setSkuName(sku.skuName());
-            try {
-                order.setProductType(PointsProductType.valueOf(sku.productType()));
-            } catch (RuntimeException exception) {
-                throw error(PointsErrorCode.REDEMPTION_SKU_UNAVAILABLE);
-            }
-            order.setImageUrl(sku.imageUrl());
+        PointsIntegrationService.RedeemableSkuSnapshot sku = integration.getRedeemableSku(command.skuId())
+                .orElseThrow(() -> error(PointsErrorCode.REDEMPTION_SKU_UNAVAILABLE));
+        order.setSkuId(sku.skuId());
+        order.setUnitPoints(sku.pointsPrice());
+        order.setProductCode(sku.productCode());
+        order.setProductName(sku.productName());
+        order.setSkuCode(sku.skuCode());
+        order.setSkuName(sku.skuName());
+        try {
+            order.setProductType(PointsProductType.valueOf(sku.productType()));
+        } catch (RuntimeException exception) {
+            throw error(PointsErrorCode.REDEMPTION_SKU_UNAVAILABLE);
         }
-        validateAddressShape(order.getProductType(), command.addressId());
+        if (order.getProductType() != PointsProductType.VIRTUAL) {
+            throw error(PointsErrorCode.REDEMPTION_SKU_UNAVAILABLE);
+        }
+        order.setImageUrl(sku.imageUrl());
         try {
             order.setTotalPoints(Math.multiplyExact(order.getUnitPoints(), command.quantity().longValue()));
         } catch (ArithmeticException exception) {
             throw error(PointsErrorCode.POINTS_AMOUNT_INVALID);
         }
         return order;
-    }
-
-    private void validateAddressShape(PointsProductType productType, Long addressId) {
-        if ((productType == PointsProductType.PHYSICAL) != (addressId != null)) {
-            throw error(PointsErrorCode.REDEMPTION_ADDRESS_INVALID);
-        }
     }
 
     private void validateIdentity(PointsRedemptionOrder order, long userId, String fingerprint) {
@@ -517,8 +424,7 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
     }
 
     private String fingerprint(long userId, CreatePointsRedemptionCommand command) {
-        String value = userId + "|" + command.skuId() + "|" + command.offerId() + "|"
-                + command.quantity() + "|" + command.addressId();
+        String value = userId + "|" + command.skuId() + "|" + command.quantity();
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(value.getBytes(StandardCharsets.UTF_8)));
@@ -528,35 +434,11 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
     }
 
     private PointsRedemptionView view(PointsRedemptionOrder order) {
-        return view(order, shippingByIds(List.of(order)).get(order.getShippingOrderId()));
-    }
-
-    private PointsRedemptionView view(PointsRedemptionOrder order, ShippingOrderDTO shipping) {
-        PointsShippingAddressView address = shipping == null || shipping.addressSnapshotId() == null
-                ? null : new PointsShippingAddressView(shipping.addressSnapshotId(), shipping.addressSnapshotNo(),
-                shipping.receiverMasked(), shipping.phoneMasked(), shipping.regionMasked());
         return new PointsRedemptionView(order.getId(), order.getRedemptionNo(), order.getUserId(), order.getSkuId(),
-                order.getOfferId(), order.getHmallItemId(), order.getQuantity(), order.getUnitPoints(),
-                order.getTotalPoints(), order.getCashPriceCent(), order.getProductCode(), order.getProductName(),
+                order.getQuantity(), order.getUnitPoints(), order.getTotalPoints(), order.getProductCode(), order.getProductName(),
                 order.getSkuCode(), order.getSkuName(), order.getProductType(), order.getImageUrl(),
-                order.getStatus(), order.getReversalNo(), order.getFailureReason(), address,
-                order.getShippingOrderId(), shipping == null ? null : shipping.shippingNo(),
-                shipping == null ? null : shipping.status(), order.getCreatedAt(), order.getUpdatedAt());
-    }
-
-    private Map<Long, ShippingOrderDTO> shippingByIds(List<PointsRedemptionOrder> records) {
-        List<Long> ids = records.stream().map(PointsRedemptionOrder::getShippingOrderId)
-                .filter(Objects::nonNull).distinct().toList();
-        if (ids.isEmpty()) {
-            return Map.of();
-        }
-        try {
-            return logistics.getShippingOrdersByIds(ids).stream()
-                    .filter(dto -> dto != null && dto.id() != null)
-                    .collect(Collectors.toMap(ShippingOrderDTO::id, dto -> dto, (left, right) -> left));
-        } catch (RuntimeException unavailable) {
-            return Map.of();
-        }
+                order.getStatus(), order.getReversalNo(), order.getFailureReason(),
+                order.getCreatedAt(), order.getUpdatedAt());
     }
 
     private PointsRedemptionOrder find(String redemptionNo) {
@@ -585,10 +467,6 @@ public class PointsRedemptionServiceImpl implements PointsRedemptionService {
         }
         if ("INVENTORY_INSUFFICIENT".equals(code) || "INVENTORY_NOT_FOUND".equals(code)) {
             return PointsErrorCode.REDEMPTION_SKU_UNAVAILABLE;
-        }
-        if ("ADDRESS_NOT_FOUND".equals(code) || "ADDRESS_INVALID".equals(code)
-                || "SHIPPING_REQUEST_INVALID".equals(code)) {
-            return PointsErrorCode.REDEMPTION_ADDRESS_INVALID;
         }
         if (code != null) {
             return PointsErrorCode.REDEMPTION_STATE_CONFLICT;

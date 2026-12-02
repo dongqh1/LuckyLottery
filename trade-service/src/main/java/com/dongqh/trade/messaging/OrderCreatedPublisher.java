@@ -1,7 +1,6 @@
 package com.dongqh.trade.messaging;
 
 import com.dongqh.hmapi.dto.OrderCreatedMessage;
-import com.dongqh.hmapi.dto.OrderPaidMessage;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.ReturnedMessage;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
@@ -27,10 +26,6 @@ public class OrderCreatedPublisher {
 
     public void publish(OrderCreatedMessage event) {
         publish(event.eventId().toString(), OrderMessaging.ORDER_CREATED_KEY, event);
-    }
-
-    public void publish(OrderPaidMessage event) {
-        publish(event.eventId().toString(), OrderMessaging.ORDER_PAID_KEY, event);
     }
 
     private void publish(String eventId, String routingKey, Object event) {

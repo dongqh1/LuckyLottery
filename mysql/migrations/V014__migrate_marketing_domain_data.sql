@@ -47,9 +47,6 @@ JOIN verified_hmall_user verified_user ON verified_user.id = source_row.user_id;
 
 -- Points domain. The legacy database currently has no redemption orders; its
 -- old order shape is intentionally not inserted into the newer workflow table.
-INSERT IGNORE INTO hm_points.points_redemption_offer
-SELECT * FROM luckyhub.points_redemption_offer;
-
 INSERT IGNORE INTO hm_points.points_account
 SELECT source_row.*
 FROM luckyhub.points_account source_row
@@ -130,62 +127,6 @@ WHERE source_row.status IN ('SENT', 'FAILED');
 
 INSERT IGNORE INTO hm_lottery.message_consume_record
 SELECT * FROM luckyhub.message_consume_record;
-
--- Fulfillment domain
-INSERT IGNORE INTO hm_fulfillment.fulfillment_task
-SELECT source_row.*
-FROM luckyhub.fulfillment_task source_row
-JOIN verified_hmall_user verified_user ON verified_user.id = source_row.target_user_id;
-
-INSERT IGNORE INTO hm_fulfillment.fulfillment_attempt
-SELECT source_row.*
-FROM luckyhub.fulfillment_attempt source_row
-JOIN hm_fulfillment.fulfillment_task migrated_task ON migrated_task.id = source_row.task_id;
-
-INSERT IGNORE INTO hm_fulfillment.fulfillment_quarantine
-SELECT source_row.*
-FROM luckyhub.fulfillment_quarantine source_row
-JOIN hm_fulfillment.fulfillment_task migrated_task ON migrated_task.id = source_row.task_id;
-
-INSERT IGNORE INTO hm_fulfillment.fulfillment_outbox
-SELECT source_row.*
-FROM luckyhub.fulfillment_outbox source_row
-JOIN hm_fulfillment.fulfillment_task migrated_task
-  ON migrated_task.fulfillment_no = source_row.fulfillment_no
-WHERE source_row.status IN ('SENT', 'FAILED');
-
-INSERT IGNORE INTO hm_fulfillment.shipping_address_snapshot
-SELECT source_row.*
-FROM luckyhub.shipping_address_snapshot source_row
-JOIN verified_hmall_user verified_user ON verified_user.id = source_row.user_id;
-
-INSERT IGNORE INTO hm_fulfillment.shipping_order
-SELECT source_row.*
-FROM luckyhub.shipping_order source_row
-JOIN verified_hmall_user verified_user ON verified_user.id = source_row.target_user_id
-JOIN hm_fulfillment.shipping_address_snapshot migrated_snapshot
-  ON migrated_snapshot.id = source_row.address_snapshot_id;
-
-INSERT IGNORE INTO hm_fulfillment.shipping_tracking_event
-SELECT source_row.*
-FROM luckyhub.shipping_tracking_event source_row
-JOIN hm_fulfillment.shipping_order migrated_order
-  ON migrated_order.id = source_row.shipping_order_id;
-
-INSERT IGNORE INTO hm_fulfillment.shipping_callback_receipt
-SELECT source_row.*
-FROM luckyhub.shipping_callback_receipt source_row
-WHERE EXISTS (
-    SELECT 1
-    FROM hm_fulfillment.shipping_order migrated_order
-    WHERE migrated_order.waybill_no = source_row.waybill_no
-);
-
-INSERT IGNORE INTO hm_fulfillment.sim_logistics_record
-SELECT source_row.*
-FROM luckyhub.sim_logistics_record source_row
-JOIN hm_fulfillment.shipping_order migrated_order
-  ON migrated_order.fulfillment_no = source_row.fulfillment_no;
 
 DROP TEMPORARY TABLE verified_hmall_user;
 

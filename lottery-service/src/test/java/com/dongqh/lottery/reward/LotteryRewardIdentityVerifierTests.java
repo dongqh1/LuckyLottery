@@ -7,7 +7,7 @@ import com.dongqh.lottery.domain.po.drawtransaction.UserBenefitRow;
 import com.dongqh.lottery.enums.drawtransaction.BenefitStatus;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
 import com.dongqh.lottery.outbox.event.DrawEventType;
-import com.dongqh.lottery.outbox.event.PrizeFulfillmentRequestedEvent;
+import com.dongqh.lottery.outbox.event.PrizeRewardRequestedEvent;
 import com.dongqh.lottery.enums.prizecatalog.PrizeType;
 import com.dongqh.lottery.enums.prizecatalog.RewardType;
 import org.junit.jupiter.api.Test;
@@ -108,7 +108,7 @@ class LotteryRewardIdentityVerifierTests {
     }
 
     private void mismatch(RewardQuarantineReason expected, DrawEventEnvelope envelope,
-                          PrizeFulfillmentRequestedEvent payload, DrawOrderRow order,
+                          PrizeRewardRequestedEvent payload, DrawOrderRow order,
                           DrawRecordRow record, UserBenefitRow benefit) {
         assertThatThrownBy(() -> verifier.validate(envelope, payload, order, record, benefit))
                 .isInstanceOfSatisfying(RewardIdentityMismatchException.class,
@@ -116,7 +116,7 @@ class LotteryRewardIdentityVerifierTests {
     }
 
     private Rows rows() {
-        var payload = new PrizeFulfillmentRequestedEvent(41L, 31L, 51L);
+        var payload = new PrizeRewardRequestedEvent(41L, 31L, 51L);
         var envelope = DrawEventEnvelope.create(DrawEventType.PRIZE_FULFILLMENT_REQUESTED,
                 "request-11", 7L, 9L, 11L, LocalDateTime.of(2026, 9, 28, 12, 0),
                 payload, JsonMapper.builder().build());
@@ -152,6 +152,6 @@ class LotteryRewardIdentityVerifierTests {
         return new Rows(envelope, payload, order, record, benefit);
     }
 
-    private record Rows(DrawEventEnvelope envelope, PrizeFulfillmentRequestedEvent payload,
+    private record Rows(DrawEventEnvelope envelope, PrizeRewardRequestedEvent payload,
                         DrawOrderRow order, DrawRecordRow record, UserBenefitRow benefit) { }
 }

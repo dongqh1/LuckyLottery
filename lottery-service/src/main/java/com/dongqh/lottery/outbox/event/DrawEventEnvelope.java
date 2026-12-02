@@ -43,11 +43,11 @@ public record DrawEventEnvelope(UUID eventId, DrawEventType eventType, int event
     public <T> T payloadAs(Class<T> payloadType, ObjectMapper objectMapper) {
         try {
             JsonNode compatiblePayload = payload;
-            if (payloadType == PrizeFulfillmentRequestedEvent.class && payload.isObject()) {
-                ObjectNode fulfillmentPayload = (ObjectNode) payload.deepCopy();
+            if (payloadType == PrizeRewardRequestedEvent.class && payload.isObject()) {
+                ObjectNode rewardPayload = (ObjectNode) payload.deepCopy();
                 Set<String> supportedFields = Set.of("benefitId", "drawRecordId", "prizeId");
-                fulfillmentPayload.retain(supportedFields);
-                compatiblePayload = fulfillmentPayload;
+                rewardPayload.retain(supportedFields);
+                compatiblePayload = rewardPayload;
             }
             return objectMapper.treeToValue(compatiblePayload, payloadType);
         } catch (JacksonException exception) {

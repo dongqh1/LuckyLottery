@@ -6,7 +6,7 @@
         <groupId>com.heima</groupId>
         <artifactId>hmall</artifactId>
         <version>1.0.0</version>
-        <relativePath>../mall-backend/pom.xml</relativePath>
+        <relativePath>../hmall-parent/pom.xml</relativePath>
     </parent>
     <artifactId>cart-service</artifactId>
     <name>cart-service</name>

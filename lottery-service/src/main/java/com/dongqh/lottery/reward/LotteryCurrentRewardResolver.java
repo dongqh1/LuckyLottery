@@ -1,10 +1,8 @@
 package com.dongqh.lottery.reward;
 
 import com.dongqh.hmapi.client.CouponClient;
-import com.dongqh.hmapi.client.ItemClient;
 import com.dongqh.hmapi.client.MembershipClient;
 import com.dongqh.hmapi.dto.CouponRewardTemplateDTO;
-import com.dongqh.hmapi.dto.ItemDTO;
 import com.dongqh.hmapi.dto.MembershipRewardProductDTO;
 import com.dongqh.lottery.domain.model.prizecatalog.RewardPrizeTypeMapping;
 import com.dongqh.lottery.domain.po.prizecatalog.PrizeRow;
@@ -14,7 +12,6 @@ import com.dongqh.lottery.mapper.prizecatalog.PrizeCatalogMapper;
 import com.dongqh.lottery.mapper.prizecatalog.RewardDefinitionMapper;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Objects;
 
 @Component
@@ -24,15 +21,13 @@ public final class LotteryCurrentRewardResolver {
 
     private final PrizeCatalogMapper prizes;
     private final RewardDefinitionMapper definitions;
-    private final ItemClient items;
     private final CouponClient coupons;
     private final MembershipClient memberships;
 
     public LotteryCurrentRewardResolver(PrizeCatalogMapper prizes, RewardDefinitionMapper definitions,
-                                       ItemClient items, CouponClient coupons, MembershipClient memberships) {
+                                       CouponClient coupons, MembershipClient memberships) {
         this.prizes = prizes;
         this.definitions = definitions;
-        this.items = items;
         this.coupons = coupons;
         this.memberships = memberships;
     }
@@ -42,7 +37,7 @@ public final class LotteryCurrentRewardResolver {
         RewardDefinitionRow definition = current.definition();
         long targetId = definition.getTargetId() == null ? 0 : definition.getTargetId();
         return switch (definition.getRewardType()) {
-            case PRODUCT -> withItem(current, targetId);
+            case PRODUCT -> throw unavailable(RewardQuarantineReason.CURRENT_REWARD_UNAVAILABLE);
             case COUPON -> withCoupon(current, targetId);
             case MEMBERSHIP -> withMembership(current, targetId);
             case POINTS, DRAW_CHANCE -> current;
@@ -71,26 +66,13 @@ public final class LotteryCurrentRewardResolver {
                 && definition.getQuantity() > MAX_DISCRETE_QUANTITY) {
             throw unavailable(RewardQuarantineReason.CURRENT_REWARD_UNAVAILABLE);
         }
-        boolean targetRequired = definition.getRewardType() == RewardType.PRODUCT
-                || definition.getRewardType() == RewardType.COUPON
+        boolean targetRequired = definition.getRewardType() == RewardType.COUPON
                 || definition.getRewardType() == RewardType.MEMBERSHIP;
         if (targetRequired != (definition.getTargetId() != null)
                 || definition.getTargetId() != null && definition.getTargetId() <= 0) {
             throw unavailable(RewardQuarantineReason.CURRENT_REWARD_UNAVAILABLE);
         }
         return new CurrentLotteryReward(prize, definition, null, null, null);
-    }
-
-    private CurrentLotteryReward withItem(CurrentLotteryReward current, long targetId) {
-        List<ItemDTO> result = items.queryItemByIds(List.of(targetId));
-        ItemDTO item = result == null ? null : result.stream()
-                .filter(value -> value != null && Objects.equals(value.getId(), targetId))
-                .findFirst().orElse(null);
-        if (item == null || !Integer.valueOf(ENABLED).equals(item.getStatus())
-                || item.getName() == null || item.getName().isBlank()) {
-            throw unavailable(RewardQuarantineReason.CURRENT_REWARD_UNAVAILABLE);
-        }
-        return new CurrentLotteryReward(current.prize(), current.definition(), item, null, null);
     }
 
     private CurrentLotteryReward withCoupon(CurrentLotteryReward current, long targetId) {

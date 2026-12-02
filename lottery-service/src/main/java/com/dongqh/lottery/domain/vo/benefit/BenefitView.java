@@ -9,6 +9,5 @@ import java.time.LocalDateTime;
 public record BenefitView(Long id, Long drawRecordId, Long userId, Long prizeId, PrizeType prizeType,
                           String prizeName, String prizeImageUrl, Integer quantity, BenefitStatus status,
                           LocalDateTime obtainedAt, LocalDateTime expireAt,
-                          Long rewardDefinitionId, RewardType rewardType, Long rewardQuantity,
-                          String shippingNo, String shippingStatus) {
+                          Long rewardDefinitionId, RewardType rewardType, Long rewardQuantity) {
 }

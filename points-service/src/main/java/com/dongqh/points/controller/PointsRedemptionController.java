@@ -8,7 +8,6 @@ import com.dongqh.points.domain.vo.points.PointsRedemptionView;
 import com.hmall.common.domain.R;
 import com.hmall.common.utils.UserContext;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -37,10 +36,9 @@ public class PointsRedemptionController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public R<PointsRedemptionView> create(
-            @Valid @RequestBody CreatePointsRedemptionCommand command,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization
+            @Valid @RequestBody CreatePointsRedemptionCommand command
     ) {
-        return R.ok(redemptions.create(requireUserId(), authorization, command));
+        return R.ok(redemptions.create(requireUserId(), command));
     }
 
     @GetMapping

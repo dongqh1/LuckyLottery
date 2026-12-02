@@ -1,22 +1,24 @@
 # HMall Lottery 微服务工程
 
-本项目以“在黑马商城中增加抽奖营销”为主线。黑马商城提供用户、商品、订单等业务底座，抽奖服务负责活动、奖品、抽奖订单和中奖权益；积分、优惠券、会员与履约服务承接对应奖励。旧的整合版营销服务已移除。
+本项目以“在黑马商城中增加抽奖营销”为主线。黑马商城提供用户、商品、购物车、订单和支付；抽奖服务负责活动、奖池、库存和抽奖订单，积分、优惠券、会员服务承接虚拟奖励。实物发货沿用商城交易服务的订单地址快照和物流单号，不再单独部署履约服务。
+
+商城下单后，`trade-service` 通过事务 Outbox 发布 `trade.order.created`，由 `cart-service` 清除已下单商品；这条 RabbitMQ 消息负责购物车同步，不负责发货。
 
 ## 抽奖是项目的核心新增业务
 
-- 用户通过 `POST /api/lottery/draws` 参加活动，支持单抽和十连抽；请求携带 UUID `requestId`，可用它查询或安全重试同一笔抽奖。
-- 抽奖服务按奖品权重和未中奖权重计算结果，并在 MySQL 中原子扣减奖品库存，保存抽奖订单、中奖记录和待发放权益。
-- 并发控制由按“活动 + 用户”隔离的 Redisson 锁、请求幂等、数据库库存条件更新和抽奖次数账户行锁共同完成。RabbitMQ 不负责抽奖算法或库存裁决；它承接提交后的次数确认、失败补偿和奖励发放事件。
+- 用户通过 `POST /api/lottery/draws` 参加活动，支持单抽和十连抽；请求携带 UUID `requestId`，先返回 `PROCESSING`，可用它查询或安全重试同一笔抽奖。
+- 抽奖命令先持久化到 MySQL 队列表，再进入 Redis Stream；消费端按奖品权重抽取结果，用 Lua 原子预占 Redis 奖品库存，最后在 MySQL 事务中保存抽奖结果、中奖权益和订单。
+- 并发控制由按“活动 + 用户”隔离的 Redisson 锁、请求幂等、Redis Lua 库存预占、MySQL 条件扣减兜底和抽奖次数账户行锁共同完成。RabbitMQ 不负责抽奖算法或库存裁决；它承接提交后的次数确认、失败补偿和奖励发放事件。
 - 抽奖涉及的业务流程、并发保护、Outbox 与 RabbitMQ 链路，以及当前 Compose 的启用状态，见[抽奖架构说明](docs/LOTTERY_ARCHITECTURE.md)。
 
-> 默认 Compose 把 `LOTTERY_OUTBOX_ENABLED` 设为 `false`，所以抽奖消息链路没有在默认栈中启用；启用条件见抽奖架构说明。
+> Redis Stream 抽奖队列默认启用。默认 Compose 把 `LOTTERY_OUTBOX_ENABLED` 设为 `false`，因此 RabbitMQ 后续次数结算和奖励发放链路没有启用；启用条件见抽奖架构说明。
 
 ## 当前目录
 
 - item-service、cart-service、user-service、trade-service、pay-service：商城微服务。
-- coupon-service、points-service、membership-service、lottery-service、fulfillment-service：营销与履约领域微服务。
+- coupon-service、points-service、membership-service、lottery-service：抽奖及虚拟奖励服务。
 - hm-api、hm-gateway、hm-security：服务契约、网关和安全组件。
-- mall-backend：共享 hm-common，以及仅用于回滚诊断的旧 hm-service。
+- hmall-parent：黑马商城 Maven 父工程与共享 hm-common；业务均由上面的微服务提供。
 - mysql：数据库初始化、分库迁移和历史业务数据迁移。
 - nginx：Portal/Admin 静态前端和 Nginx 配置。
 - tests：融合工作区结构与集成契约测试。
@@ -31,27 +33,19 @@
 mvn -B -ntp clean test-compile -DskipTests
 ```
 
-先根据 `.env.example` 准备被 Git 忽略的 `.env`，并为数据库、Redis、JWT、地址加密和物流管理员账号配置本地开发值。抽奖、积分、优惠券、会员及物流服务位于 `marketing-extraction` profile；默认启动命令不会启动这些服务。前后端完整联调请使用：
+先根据 `.env.example` 准备被 Git 忽略的 `.env`，并为数据库、Redis、JWT 配置本地开发值。抽奖、积分、优惠券和会员服务位于 `marketing-extraction` profile；默认启动命令不会启动这些服务。前后端完整联调请使用：
 
 ```powershell
 docker compose --env-file .env --profile marketing-extraction up --build -d
 ```
 
-该 profile 会启动商品、购物车、用户、交易、支付、抽奖、积分、优惠券、会员和物流服务，以及商城网关、Nacos、MySQL、Redis、RabbitMQ 和 Nginx。Nginx 将商城 API 转发到网关，由网关校验登录令牌并向业务服务传递用户身份。`LOGISTICS_ADMIN_USER_IDS` 可在 `.env` 中配置物流管理员用户 ID，默认是 `1`。
+该 profile 会启动商品、购物车、用户、交易、支付、抽奖、积分、优惠券和会员服务，以及商城网关、Nacos、MySQL、Redis、RabbitMQ 和 Nginx。Nginx 将商城 API 转发到网关，由网关校验登录令牌并向业务服务传递用户身份。订单发货信息保存在商城交易订单中。
 
 容器启动并健康后，通过 Portal/Admin 静态页、登录以及各服务边界执行冒烟验证：
 
 ```powershell
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\Smoke-Test.ps1
 ```
-
-如需单独启动旧单体进行回滚诊断，可启用 `rollback` profile：
-
-```powershell
-docker compose --env-file .env --profile rollback up --build -d mall-service
-```
-
-该回滚命令只启动 `mall-service`。Nginx 仍按默认配置把商城接口路由到网关和五个拆分服务；只有在明确恢复旧 Nginx 配置后，流量才会重新进入单体。
 
 ## Seata TC
 

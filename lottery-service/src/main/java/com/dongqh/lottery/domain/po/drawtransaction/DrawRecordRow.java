@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.dongqh.lottery.enums.drawtransaction.DrawResultType;
 import com.dongqh.lottery.enums.prizecatalog.PrizeType;
-import com.dongqh.lottery.enums.prizecatalog.RewardType;
 
 import java.time.LocalDateTime;
 
@@ -35,14 +34,6 @@ public class DrawRecordRow {
     private PrizeType prizeType;
     @TableField(exist = false)
     private String prizeImageUrl;
-    @TableField(exist = false)
-    private Long rewardDefinitionId;
-    @TableField(exist = false)
-    private RewardType rewardType;
-    @TableField(exist = false)
-    private Long rewardTargetId;
-    @TableField(exist = false)
-    private Long rewardQuantity;
     @TableField("draw_time")
     private LocalDateTime drawTime;
     @TableField(exist = false)
@@ -72,14 +63,6 @@ public class DrawRecordRow {
     public void setPrizeType(PrizeType prizeType) { this.prizeType = prizeType; }
     public String getPrizeImageUrl() { return prizeImageUrl; }
     public void setPrizeImageUrl(String prizeImageUrl) { this.prizeImageUrl = prizeImageUrl; }
-    public Long getRewardDefinitionId() { return rewardDefinitionId; }
-    public void setRewardDefinitionId(Long rewardDefinitionId) { this.rewardDefinitionId = rewardDefinitionId; }
-    public RewardType getRewardType() { return rewardType; }
-    public void setRewardType(RewardType rewardType) { this.rewardType = rewardType; }
-    public Long getRewardTargetId() { return rewardTargetId; }
-    public void setRewardTargetId(Long rewardTargetId) { this.rewardTargetId = rewardTargetId; }
-    public Long getRewardQuantity() { return rewardQuantity; }
-    public void setRewardQuantity(Long rewardQuantity) { this.rewardQuantity = rewardQuantity; }
     public LocalDateTime getDrawTime() { return drawTime; }
     public void setDrawTime(LocalDateTime drawTime) { this.drawTime = drawTime; }
     public Long getBenefitId() { return benefitId; }

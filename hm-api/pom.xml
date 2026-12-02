@@ -8,7 +8,7 @@
         <groupId>com.heima</groupId>
         <artifactId>hmall</artifactId>
         <version>1.0.0</version>
-        <relativePath>../mall-backend/pom.xml</relativePath>
+        <relativePath>../hmall-parent/pom.xml</relativePath>
     </parent>
 
     <artifactId>hm-api</artifactId>

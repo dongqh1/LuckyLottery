@@ -26,14 +26,13 @@
       <div>
         <p class="eyebrow">HMALL / BENEFITS</p>
         <h1>优惠券、会员与积分管理</h1>
-        <p class="subtle">使用现有管理接口创建优惠券模板、会员商品和积分兑换商品，或调整指定用户积分。</p>
+        <p class="subtle">使用现有管理接口创建优惠券模板、会员商品，或调整指定用户积分。</p>
       </div>
       <nav aria-label="管理页面">
         <a href="items.html">商品管理</a>
         <a href="users.html">用户管理</a>
         <a href="marketing.html">抽奖活动</a>
         <a href="benefits-admin.html" aria-current="page">权益管理</a>
-        <a href="shipping-admin.html">物流管理</a>
         <el-button size="small" @click="logout">退出</el-button>
       </nav>
     </header>
@@ -145,35 +144,9 @@
       <el-tab-pane label="积分管理" name="points">
         <div class="management-intro">
           <h2>积分管理</h2>
-          <p>可创建积分兑换商品、向指定用户增加或扣减积分，以及冲正积分兑换。调整会立即写入积分账户并生成流水。</p>
+          <p>可向指定用户增加或扣减积分，也可冲正已有兑换。调整会立即写入积分账户并生成流水。</p>
         </div>
         <div class="management-grid">
-          <section class="panel">
-            <div class="section-heading"><div><p class="eyebrow">REDEMPTION OFFER</p><h2>创建积分兑换商品</h2></div></div>
-            <el-form :model="pointsOfferForm" label-width="130px" size="small">
-              <el-form-item label="商城商品">
-                <el-select v-model="pointsOfferForm.hmallItemId" filterable remote clearable
-                           placeholder="输入商品名称关键词搜索" :remote-method="searchPointsItems"
-                           :loading="pointsItemSearchLoading" style="width:100%">
-                  <el-option v-for="item in pointsItemOptions" :key="item.id"
-                             :label="productOptionLabel(item)" :value="item.id">
-                    <div class="catalog-option product-option">
-                      <img v-if="item.image" :src="item.image" alt="" class="product-option-image">
-                      <span class="catalog-option-main"><strong>{{ item.name }}</strong><small>#{{ item.id }} · 库存 {{ item.stock }}</small></span>
-                      <strong class="catalog-option-price">{{ formatCents(item.price) }}</strong>
-                    </div>
-                  </el-option>
-                </el-select>
-                <p class="field-hint">按商品名称搜索，列表显示售价和库存。</p>
-                <p v-if="pointsItemSearchError" class="error" role="alert">{{pointsItemSearchError}}</p>
-              </el-form-item>
-              <el-form-item label="兑换所需积分"><el-input-number v-model="pointsOfferForm.unitPoints" :min="1"></el-input-number></el-form-item>
-              <el-form-item label="可兑换库存"><el-input-number v-model="pointsOfferForm.availableStock" :min="1" :max="1000000"></el-input-number></el-form-item>
-              <el-button type="primary" :loading="pointsOfferBusy" @click="createPointsOffer">创建兑换商品</el-button>
-              <el-button @click="loadPointsOffers">刷新列表</el-button>
-              <p v-if="pointsError" class="error" role="alert">{{pointsError}}</p>
-            </el-form>
-          </section>
           <section class="panel">
             <div class="section-heading"><div><p class="eyebrow">POINT ADJUSTMENT</p><h2>调整用户积分</h2></div></div>
             <el-form :model="adjustmentForm" label-width="120px" size="small">
@@ -187,17 +160,6 @@
             </el-form>
           </section>
         </div>
-        <section class="panel">
-          <div class="section-heading"><div><p class="eyebrow">AVAILABLE OFFERS</p><h2>已启用的兑换商品</h2></div><span class="subtle">{{pointsOffers.length}} 项</span></div>
-          <el-table :data="pointsOffers" border empty-text="当前没有可兑换商品">
-            <el-table-column prop="id" label="ID" width="80"></el-table-column>
-            <el-table-column prop="itemName" label="商品" min-width="180"></el-table-column>
-            <el-table-column prop="hmallItemId" label="商城商品 ID" width="130"></el-table-column>
-            <el-table-column label="所需积分" width="110"><template slot-scope="scope">{{scope.row.unitPoints}}</template></el-table-column>
-            <el-table-column prop="availableStock" label="剩余库存" width="110"></el-table-column>
-            <el-table-column label="参考价" width="110"><template slot-scope="scope">¥{{money(scope.row.cashPriceCent)}}</template></el-table-column>
-          </el-table>
-        </section>
         <section class="panel">
           <div class="section-heading"><div><p class="eyebrow">REVERSE REDEMPTION</p><h2>冲正积分兑换</h2></div></div>
           <p class="field-hint">仅对需要撤销的兑换单提交冲正。冲正会退回对应积分并写入流水。</p>

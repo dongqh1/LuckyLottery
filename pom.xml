@@ -18,7 +18,7 @@
 
     <modules>
         <module>hm-security</module>
-        <module>mall-backend</module>
+        <module>hmall-parent</module>
         <module>item-service</module>
         <module>hm-api</module>
         <module>hm-gateway</module>
@@ -30,7 +30,6 @@
         <module>points-service</module>
         <module>coupon-service</module>
         <module>membership-service</module>
-        <module>fulfillment-service</module>
     </modules>
 
     <properties>

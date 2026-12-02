@@ -28,27 +28,21 @@ class MarketingPointsPreflightTests(unittest.TestCase):
                 r"(?i)\b(ALTER|CREATE|DELETE|DROP|GRANT|INSERT|RENAME|REPLACE|REVOKE|TRUNCATE|UPDATE|USE|CALL|EXECUTE|PREPARE)\b",
             )
 
-    def test_inventory_covers_points_user_catalog_redemption_and_fulfillment_tables(self):
+    def test_inventory_covers_points_accounts_users_catalog_and_redemptions(self):
         sql = SQL_PATH.read_text(encoding="utf-8")
         self.assertIn("information_schema.tables", sql.lower())
-        for schema in ("luckyhub", "hm_item"):
-            with self.subTest(schema=schema):
-                self.assertIn(f"'{schema}'", sql)
+        self.assertIn("'luckyhub'", sql)
         required_tables = (
             "points_account",
             "points_ledger",
             "points_redemption_order",
-            "points_redemption_offer",
             "sys_user",
             "product",
             "product_sku",
-            "shipping_address_snapshot",
-            "shipping_order",
-            "item",
         )
         for table in required_tables:
             with self.subTest(table=table):
-                self.assertRegex(sql, rf"(?i)'{table}'|\b(?:luckyhub|hm_item)\.{table}\b")
+                self.assertRegex(sql, rf"(?i)'{table}'|\bluckyhub\.{table}\b")
 
     def test_business_table_reads_are_schema_qualified(self):
         sql = SQL_PATH.read_text(encoding="utf-8")
@@ -56,16 +50,12 @@ class MarketingPointsPreflightTests(unittest.TestCase):
             "points_account",
             "points_ledger",
             "points_redemption_order",
-            "points_redemption_offer",
             "sys_user",
             "product",
             "product_sku",
-            "shipping_address_snapshot",
-            "shipping_order",
         ):
             with self.subTest(table=table):
                 self.assertRegex(sql, rf"(?i)\b(?:FROM|JOIN)\s+luckyhub\.{table}\b")
-        self.assertRegex(sql, r"(?i)\b(?:FROM|JOIN)\s+hm_item\.item\b")
         self.assertRegex(sql, r"(?i)\bJOIN\s+information_schema\.tables\b")
 
     def test_queries_report_aggregate_metrics_without_export_or_row_dump(self):
@@ -82,9 +72,10 @@ class MarketingPointsPreflightTests(unittest.TestCase):
             "reversal_missing_original_total",
             "points_redemption_order_total",
             "redemption_missing_marketing_user_total",
-            "legacy_sku_orders_missing_sku_total",
-            "hmall_offer_orders_offer_item_mismatch_total",
-            "completed_physical_redemptions_missing_shipping_total",
+            "redemption_orders_missing_sku_total",
+            "legacy_non_virtual_redemption_total",
+            "redemption_sku_orders_missing_sku_total",
+            "redemption_sku_orders_missing_product_total",
             "completed_redemptions_missing_debit_ledger_total",
             "reversed_redemptions_missing_reversal_ledger_total",
         )

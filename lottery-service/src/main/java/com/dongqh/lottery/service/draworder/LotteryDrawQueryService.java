@@ -11,7 +11,6 @@ import com.dongqh.lottery.domain.po.drawtransaction.DrawRecordRow;
 import com.dongqh.lottery.enums.drawtransaction.DrawResultType;
 import com.dongqh.lottery.mapper.drawtransaction.DrawRecordMapper;
 import com.dongqh.lottery.enums.LotteryErrorCode;
-import com.dongqh.lottery.enums.prizecatalog.RewardType;
 import com.dongqh.lottery.domain.vo.prizecatalog.PageResponse;
 import org.springframework.stereotype.Service;
 
@@ -130,8 +129,7 @@ public class LotteryDrawQueryService {
 
     private DrawResultView resultView(DrawRecordRow row) {
         return new DrawResultView(row.getId(), row.getSequenceNo(), row.getResultType(), row.getPrizeId(),
-                row.getPrizeName(), row.getPrizeType(), row.getPrizeImageUrl(), row.getBenefitId(),
-                row.getRewardType() == RewardType.PRODUCT ? row.getRewardTargetId() : null);
+                row.getPrizeName(), row.getPrizeType(), row.getPrizeImageUrl(), row.getBenefitId());
     }
 
     private DrawRecordView recordView(DrawRecordRow row) {

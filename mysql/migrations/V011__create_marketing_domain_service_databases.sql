@@ -57,17 +57,3 @@ EXECUTE create_hm_lottery_stmt;
 DEALLOCATE PREPARE create_hm_lottery_stmt;
 
 GRANT ALL PRIVILEGES ON `hm_lottery`.* TO 'hm_lottery_app'@'%';
-
-CREATE DATABASE IF NOT EXISTS `hm_fulfillment`
-    DEFAULT CHARACTER SET utf8mb4
-    COLLATE utf8mb4_0900_ai_ci;
-
-SET @create_hm_fulfillment_sql = CONCAT(
-    "CREATE USER IF NOT EXISTS 'hm_fulfillment_app'@'%' IDENTIFIED BY ",
-    QUOTE(@hm_fulfillment_password)
-);
-PREPARE create_hm_fulfillment_stmt FROM @create_hm_fulfillment_sql;
-EXECUTE create_hm_fulfillment_stmt;
-DEALLOCATE PREPARE create_hm_fulfillment_stmt;
-
-GRANT ALL PRIVILEGES ON `hm_fulfillment`.* TO 'hm_fulfillment_app'@'%';

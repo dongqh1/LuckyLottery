@@ -18,7 +18,7 @@ public class InternalMembershipRewardController {
 
     @PostMapping("/grant")
     public void grant(@RequestBody MembershipRewardGrantRequest request) {
-        grants.grant(request.fulfillmentNo(), request.targetUserId(), request.membershipProductId(),
+        grants.grant(request.businessNo(), request.targetUserId(), request.membershipProductId(),
                 request.membershipCode(), request.durationDays(), request.quantity());
     }
 }

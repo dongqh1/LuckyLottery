@@ -5,7 +5,7 @@ import com.dongqh.lottery.outbox.event.DrawConfirmedEvent;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
 import com.dongqh.lottery.outbox.event.DrawEventType;
 import com.dongqh.lottery.outbox.event.DrawReleaseRequestedEvent;
-import com.dongqh.lottery.outbox.event.PrizeFulfillmentRequestedEvent;
+import com.dongqh.lottery.outbox.event.PrizeRewardRequestedEvent;
 import com.dongqh.lottery.outbox.mapper.MessageConsumeRecordMapper;
 import com.dongqh.lottery.reward.LotteryRewardDispatchService;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,7 +50,7 @@ public class LotteryEventConsumeService {
                 consumeRecords.insertIfAbsent(eventId, consumerName);
             }
             case PRIZE_FULFILLMENT_REQUESTED -> rewards.dispatch(event,
-                    event.payloadAs(PrizeFulfillmentRequestedEvent.class, json));
+                    event.payloadAs(PrizeRewardRequestedEvent.class, json));
         }
     }
 

@@ -79,13 +79,13 @@ class ActivityCatalogQueryServiceTests {
     @Test
     void listPrizesRequiresActivityThenProjectsOnlyPublicPrizeFields() {
         when(mapper.findActivityById(23L)).thenReturn(activity());
-        when(mapper.listVisiblePrizes(23L)).thenReturn(List.of(prize(7L, 1, 900L), prize(8L, 2, null)));
+        when(mapper.listVisiblePrizes(23L)).thenReturn(List.of(prize(7L, 1), prize(8L, 2)));
 
         List<ActivityPrizeCatalogView> views = service.listPrizes(23L);
 
         assertThat(views).containsExactly(
-                new ActivityPrizeCatalogView(7L, "Gift", PrizeType.PHYSICAL, "/gift.png", 1, 900L),
-                new ActivityPrizeCatalogView(8L, "Points", PrizeType.POINTS, "/points.png", 2, null));
+                new ActivityPrizeCatalogView(7L, "Coupon", PrizeType.COUPON, "/coupon.png", 1),
+                new ActivityPrizeCatalogView(8L, "Points", PrizeType.POINTS, "/points.png", 2));
         verify(mapper).findActivityById(23L);
         verify(mapper).listVisiblePrizes(23L);
     }
@@ -105,7 +105,7 @@ class ActivityCatalogQueryServiceTests {
         when(mapper.findActivityById(23L)).thenReturn(activity());
         List<ActivityPrizeCatalogRow> rows = new ArrayList<>();
         for (long id = 1; id <= 101; id++) {
-            rows.add(prize(id, (int) id, null));
+            rows.add(prize(id, (int) id));
         }
         when(mapper.listVisiblePrizes(23L)).thenReturn(rows);
 
@@ -123,14 +123,13 @@ class ActivityCatalogQueryServiceTests {
         return row;
     }
 
-    private ActivityPrizeCatalogRow prize(long id, int sortOrder, Long hmallItemId) {
+    private ActivityPrizeCatalogRow prize(long id, int sortOrder) {
         ActivityPrizeCatalogRow row = new ActivityPrizeCatalogRow();
         row.setPrizeId(id);
-        row.setPrizeName(id == 8L ? "Points" : "Gift");
-        row.setPrizeType(id == 8L ? PrizeType.POINTS : PrizeType.PHYSICAL);
-        row.setImageUrl(id == 8L ? "/points.png" : "/gift.png");
+        row.setPrizeName(id == 8L ? "Points" : "Coupon");
+        row.setPrizeType(id == 8L ? PrizeType.POINTS : PrizeType.COUPON);
+        row.setImageUrl(id == 8L ? "/points.png" : "/coupon.png");
         row.setSortOrder(sortOrder);
-        row.setHmallItemId(hmallItemId);
         return row;
     }
 }

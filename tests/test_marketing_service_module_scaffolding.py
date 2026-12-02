@@ -10,13 +10,12 @@ NEW_SERVICES = {
     "points-service": ("pointsservice", "PointsServiceApplication"),
     "coupon-service": ("couponservice", "CouponServiceApplication"),
     "membership-service": ("membershipservice", "MembershipServiceApplication"),
-    "fulfillment-service": ("fulfillmentservice", "FulfillmentServiceApplication"),
 }
-RUNTIME_NAMES = {"fulfillment-service": "logistics-service"}
+RUNTIME_NAMES = {}
 
 
 class MarketingServiceModuleScaffoldingTests(unittest.TestCase):
-    def test_all_five_marketing_domains_are_reactor_modules_with_isolated_bootstrap(self):
+    def test_all_four_marketing_domains_are_reactor_modules_with_isolated_bootstrap(self):
         root_pom = ET.parse(ROOT / "pom.xml").getroot()
         reactor_modules = {
             node.text.strip()

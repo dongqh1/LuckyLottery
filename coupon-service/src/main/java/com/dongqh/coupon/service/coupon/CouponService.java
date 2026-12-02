@@ -16,7 +16,7 @@ public interface CouponService {
 
     UserCouponView issue(IssueCouponCommand command);
 
-    void issueReward(String fulfillmentNo, long userId, Long templateId,
+    void issueReward(String businessNo, long userId, Long templateId,
                      String templateCode, int quantity);
 
     UserCouponView getMine(long userId, long couponId);

@@ -60,6 +60,9 @@ luckyhub:
     outbox-batch-size: ${LOTTERY_OUTBOX_BATCH_SIZE:100}
     outbox:
       enabled: ${LOTTERY_OUTBOX_ENABLED:false}
+    draw-queue:
+      dispatch-interval-ms: ${LOTTERY_DRAW_QUEUE_DISPATCH_INTERVAL_MS:500}
+      consumer-interval-ms: ${LOTTERY_DRAW_QUEUE_CONSUMER_INTERVAL_MS:200}
   data:
     redis:
       host: ${LOTTERY_REDIS_HOST}

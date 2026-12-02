@@ -41,7 +41,7 @@ class OrderStatusQueryTest {
 
     @BeforeEach
     void setUp() {
-        service = new OrderServiceImpl(null, null, null, null, null, null, null, null);
+        service = new OrderServiceImpl(null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(service, "baseMapper", orderMapper);
         UserContext.setUser(7L);
     }

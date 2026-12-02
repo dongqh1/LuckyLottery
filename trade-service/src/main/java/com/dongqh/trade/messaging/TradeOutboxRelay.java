@@ -1,7 +1,6 @@
 package com.dongqh.trade.messaging;
 
 import com.dongqh.hmapi.dto.OrderCreatedMessage;
-import com.dongqh.hmapi.dto.OrderPaidMessage;
 import com.dongqh.trade.mapper.TradeMessageOutboxMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -44,8 +43,7 @@ public class TradeOutboxRelay {
                 switch (row.getEventType()) {
                     case "ORDER_CREATED" -> publisher.publish(
                             objectMapper.readValue(row.getPayload(), OrderCreatedMessage.class));
-                    case "ORDER_PAID" -> publisher.publish(
-                            objectMapper.readValue(row.getPayload(), OrderPaidMessage.class));
+                    case "ORDER_PAID" -> { /* Retire legacy fulfillment events after removing their consumer. */ }
                     default -> throw new IllegalArgumentException("Unsupported trade outbox event type");
                 }
                 mapper.markSent(row.getId(), token, LocalDateTime.now());

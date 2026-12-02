@@ -67,8 +67,8 @@ class ActivityCatalogQueryContractTests {
                 new Class<?>[]{Long.class, String.class, String.class, ActivityStatus.class,
                         LocalDateTime.class, LocalDateTime.class});
         assertRecordComponents(ActivityPrizeCatalogView.class,
-                new String[]{"prizeId", "prizeName", "prizeType", "imageUrl", "sortOrder", "hmallItemId"},
-                new Class<?>[]{Long.class, String.class, PrizeType.class, String.class, Integer.class, Long.class});
+                new String[]{"prizeId", "prizeName", "prizeType", "imageUrl", "sortOrder"},
+                new Class<?>[]{Long.class, String.class, PrizeType.class, String.class, Integer.class});
         assertThat(Arrays.stream(ActivityStatus.values()).map(Enum::name).toList())
                 .containsExactly("DRAFT", "SCHEDULED", "RUNNING", "ENDED", "DISABLED");
         assertThat(Arrays.stream(PrizeType.values()).map(Enum::name).toList())

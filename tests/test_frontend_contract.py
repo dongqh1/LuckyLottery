@@ -74,17 +74,13 @@ class PaymentCouponContractTest(unittest.TestCase):
 
 
 class PointsMallContractTest(unittest.TestCase):
-    def test_points_page_redeems_hmall_offer_with_real_address_and_fulfillment(self):
+    def test_points_page_shows_account_and_ledger_without_physical_redemption(self):
         page = read("points.html")
-        self.assertIn('axios.get("/marketing/points/offers")', page)
         self.assertIn('axios.get("/marketing/points/account")', page)
-        self.assertIn('axios.get("/addresses")', page)
-        self.assertIn('axios.post("/marketing/points/redemptions"', page)
-        self.assertIn("offerId: offer.id", page)
-        self.assertIn("addressId: this.selectedAddressId", page)
-        self.assertIn('axios.get("/marketing/points/redemptions"', page)
-        self.assertIn("addressSnapshot", page)
-        self.assertIn("shippingNo", page)
+        self.assertIn('axios.get("/marketing/points/ledgers"', page)
+        self.assertNotIn("/addresses", page)
+        self.assertNotIn("/marketing/points/offers", page)
+        self.assertNotIn("/shipping/", page)
         self.assertNotRegex(page, re.compile(r"测试|E2E", re.IGNORECASE))
 
 
@@ -117,7 +113,6 @@ class BenefitCategoryContractTest(unittest.TestCase):
         self.assertIn("categoryOf(item)", page)
         self.assertIn("item.rewardType||item.prizeType", page)
         for value, label in (
-            ("PHYSICAL", "实物"),
             ("POINTS", "积分"),
             ("COUPON", "优惠券"),
             ("MEMBERSHIP", "会员权益"),

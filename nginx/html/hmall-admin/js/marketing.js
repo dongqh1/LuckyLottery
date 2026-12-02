@@ -15,9 +15,6 @@ new Vue({
       prizes: [],
       prizeTotal: 0,
       prizeSearch: '',
-      productOptions: [],
-      productSearchLoading: false,
-      productSearchSequence: 0,
       couponOptions: [],
       couponSearchLoading: false,
       couponSearchSequence: 0,
@@ -36,7 +33,7 @@ new Vue({
   },
   computed: {
     rewardQuantityLabel: function () {
-      return ({PRODUCT: '商品件数', POINTS: '奖励积分', COUPON: '优惠券张数', DRAW_CHANCE: '抽奖机会'})[this.prizeForm.rewardType] || '发放数量';
+      return ({POINTS: '奖励积分', COUPON: '优惠券张数', DRAW_CHANCE: '抽奖机会'})[this.prizeForm.rewardType] || '发放数量';
     }
   },
   created: function () {
@@ -94,30 +91,6 @@ new Vue({
         this.showError(error, '奖品列表加载失败');
       }
     },
-    searchProducts: async function (keyword) {
-      var query = (keyword || '').trim();
-      if (!query) {
-        this.productOptions = [];
-        return;
-      }
-      var sequence = ++this.productSearchSequence;
-      this.productSearchLoading = true;
-      try {
-        var response = await axios.get('/search/list', {params: {key: query, pageNo: 1, pageSize: 20}});
-        if (sequence !== this.productSearchSequence) return;
-        var page = this.unwrap(response) || {};
-        var results = Array.isArray(page) ? page : (page.list || page.records || []);
-        var selected = this.productOptions.find(function (item) {
-          return Number(item.id) === Number(this.prizeForm.targetId);
-        }, this);
-        this.productOptions = selected && !results.some(function (item) { return Number(item.id) === Number(selected.id); })
-          ? [selected].concat(results) : results;
-      } catch (error) {
-        if (sequence === this.productSearchSequence) this.showError(error, '商品搜索失败');
-      } finally {
-        if (sequence === this.productSearchSequence) this.productSearchLoading = false;
-      }
-    },
     searchCoupons: async function (keyword) {
       var query = (keyword || '').trim();
       var sequence = ++this.couponSearchSequence;
@@ -157,19 +130,13 @@ new Vue({
       }
       return discount + ' 无门槛';
     },
-    productOptionLabel: function (item) {
-      return (item && item.name || '未命名商品') + ' · ' + this.formatCents(item && item.price);
-    },
     couponOptionLabel: function (coupon) {
       return (coupon && coupon.templateName || '未命名优惠券') + ' · ' + this.formatCouponValue(coupon);
     },
     onPrizeTypeChange: function (type) {
       this.prizeForm.targetId = null;
-      this.productOptions = [];
       this.couponOptions = [];
-      this.productSearchSequence += 1;
       this.couponSearchSequence += 1;
-      this.productSearchLoading = false;
       this.couponSearchLoading = false;
       if (type === 'MEMBERSHIP') this.prizeForm.quantity = 1;
     },
@@ -233,10 +200,6 @@ new Vue({
         this.$message.error('请填写奖品名称、发放内容、等级和正整数数量');
         return;
       }
-      if (form.rewardType === 'PRODUCT' && (!Number.isInteger(Number(form.targetId)) || Number(form.targetId) <= 0)) {
-        this.$message.error('请搜索并选择一个已上架商品');
-        return;
-      }
       if (form.rewardType === 'COUPON' && (!Number.isInteger(Number(form.targetId)) || Number(form.targetId) <= 0)) {
         this.$message.error('请搜索并选择一个有效优惠券模板');
         return;
@@ -251,7 +214,7 @@ new Vue({
           prizeName: form.prizeName.trim(), rewardType: form.rewardType, prizeLevel: form.prizeLevel,
           imageUrl: form.imageUrl.trim() || null, description: form.description.trim() || null,
           stackable: Boolean(form.stackable),
-          targetId: form.rewardType === 'PRODUCT' || form.rewardType === 'COUPON' ? Number(form.targetId) : null,
+          targetId: form.rewardType === 'COUPON' ? Number(form.targetId) : null,
           quantity: quantity,
           membershipProductCode: isMembership ? this.membershipRewardCode() : null,
           membershipLevel: isMembership ? form.membershipLevel.trim() : null,
@@ -327,7 +290,7 @@ new Vue({
       return ({ PHYSICAL: '实物', COUPON: '优惠券', POINTS: '积分', MEMBERSHIP: '会员', DRAW_CHANCE: '抽奖次数' })[type] || type;
     },
     rewardTypeLabel: function (type) {
-      return ({ PRODUCT: '商品', COUPON: '优惠券', POINTS: '积分', MEMBERSHIP: '会员', DRAW_CHANCE: '抽奖次数' })[type] || type;
+      return ({ PRODUCT: '商品（已停用）', COUPON: '优惠券', POINTS: '积分', MEMBERSHIP: '会员', DRAW_CHANCE: '抽奖次数' })[type] || type;
     },
     statusLabel: function (status) {
       return ({ DRAFT: '草稿', SCHEDULED: '待开始', RUNNING: '进行中', ENDED: '已结束', DISABLED: '已禁用' })[status] || status;

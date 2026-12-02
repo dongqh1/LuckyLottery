@@ -12,16 +12,16 @@ public interface PointsRedemptionOrderMapper extends BaseMapper<PointsRedemption
 
     @Insert("""
             INSERT IGNORE INTO points_redemption_order (
-                redemption_no, user_id, sku_id, offer_id, hmall_item_id, quantity,
-                unit_points, total_points, cash_price_cent, product_code, product_name,
+                redemption_no, user_id, sku_id, quantity,
+                unit_points, total_points, product_code, product_name,
                 sku_code, sku_name, product_type, image_url, status, process_step,
-                request_fingerprint, address_id, created_at, updated_at
+                request_fingerprint, created_at, updated_at
             ) VALUES (
-                #{order.redemptionNo}, #{order.userId}, #{order.skuId}, #{order.offerId},
-                #{order.hmallItemId}, #{order.quantity}, #{order.unitPoints}, #{order.totalPoints},
-                #{order.cashPriceCent}, #{order.productCode}, #{order.productName}, #{order.skuCode},
-                #{order.skuName}, #{order.productType}, #{order.imageUrl}, 'PROCESSING', 'CLAIMED',
-                #{order.requestFingerprint}, #{order.addressId}, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3)
+                #{order.redemptionNo}, #{order.userId}, #{order.skuId}, #{order.quantity},
+                #{order.unitPoints}, #{order.totalPoints}, #{order.productCode}, #{order.productName},
+                #{order.skuCode}, #{order.skuName}, #{order.productType}, #{order.imageUrl},
+                'PROCESSING', 'CLAIMED',
+                #{order.requestFingerprint}, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3)
             )
             """)
     @Options(useGeneratedKeys = true, keyProperty = "order.id")
@@ -40,20 +40,18 @@ public interface PointsRedemptionOrderMapper extends BaseMapper<PointsRedemption
 
     @Update("""
             UPDATE points_redemption_order
-            SET status = 'COMPLETED', process_step = 'COMPLETED', shipping_order_id = #{shippingOrderId},
+            SET status = 'COMPLETED', process_step = 'COMPLETED',
                 updated_at = CURRENT_TIMESTAMP(3)
             WHERE redemption_no = #{redemptionNo} AND status = 'PROCESSING'
               AND process_step = #{expectedStep}
             """)
     int complete(@Param("redemptionNo") String redemptionNo,
-                 @Param("expectedStep") String expectedStep,
-                 @Param("shippingOrderId") Long shippingOrderId);
+                 @Param("expectedStep") String expectedStep);
 
     @Update("""
             UPDATE points_redemption_order
             SET reversal_no = #{reversalNo}, updated_at = CURRENT_TIMESTAMP(3)
             WHERE redemption_no = #{redemptionNo} AND status = 'COMPLETED'
-              AND shipping_order_id IS NULL
               AND (reversal_no IS NULL OR reversal_no = #{reversalNo})
             """)
     int claimReversalNo(@Param("redemptionNo") String redemptionNo,
@@ -84,16 +82,6 @@ public interface PointsRedemptionOrderMapper extends BaseMapper<PointsRedemption
                    @Param("expectedStep") String expectedStep,
                    @Param("errorCode") String errorCode,
                    @Param("reason") String reason);
-
-    @Update("""
-            UPDATE points_redemption_order
-            SET shipping_order_id = #{shippingOrderId}, process_step = 'FULFILLMENT_ACCEPTED',
-                updated_at = CURRENT_TIMESTAMP(3)
-            WHERE redemption_no = #{redemptionNo} AND status = 'PROCESSING'
-              AND process_step = 'SKU_CONFIRMED' AND shipping_order_id IS NULL
-            """)
-    int attachShippingOrder(@Param("redemptionNo") String redemptionNo,
-                            @Param("shippingOrderId") Long shippingOrderId);
 
     @Update("""
             UPDATE points_redemption_order

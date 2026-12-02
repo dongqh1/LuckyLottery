@@ -22,10 +22,7 @@ public enum LotteryErrorCode {
     DRAW_CHANCE_INSUFFICIENT_AVAILABLE(46007, "可用抽奖次数不足", HttpStatus.CONFLICT),
     BENEFIT_NOT_FOUND(43010, "用户权益不存在", HttpStatus.NOT_FOUND),
     BENEFIT_ACCESS_DENIED(43011, "无权访问该用户权益", HttpStatus.FORBIDDEN),
-    BENEFIT_QUERY_INVALID(43012, "权益查询参数不合法", HttpStatus.BAD_REQUEST),
-    BENEFIT_CLAIM_NOT_ALLOWED(43013, "当前权益不可领取", HttpStatus.CONFLICT),
-    BENEFIT_CLAIM_EXPIRED(43014, "实物权益领取期限已过", HttpStatus.CONFLICT),
-    BENEFIT_CLAIM_IDENTITY_CONFLICT(43015, "实物履约单与权益身份不一致", HttpStatus.CONFLICT);
+    BENEFIT_QUERY_INVALID(43012, "权益查询参数不合法", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

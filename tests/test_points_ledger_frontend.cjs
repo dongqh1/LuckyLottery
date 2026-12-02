@@ -23,32 +23,11 @@ function mount(axios) {
   return app;
 }
 
-test('points page displays the complete ledger separately from redemption orders', () => {
+test('points page displays the balance and complete ledger', () => {
+  assert.match(html, /积分余额/);
   assert.match(html, /积分流水/);
   assert.match(html, /变动后余额/);
   assert.match(html, /流水时间/);
-  assert.match(html, /我的兑换/);
-  assert.match(html, /查看物流/);
-  assert.match(html, /shippingEvents/);
-});
-
-test('points redemption can show the current logistics tracking nodes', async () => {
-  let request;
-  const app = mount({get: async (url) => {
-    request = url;
-    return {data: [{eventType: 'DELIVERED', description: '已签收'}]};
-  }});
-  app.shippingEvents = [];
-  app.shippingError = '';
-  app.shippingLoading = false;
-  app.trackingRedemptionId = null;
-
-  await app.viewShipping({id: 7, shippingNo: 'SHIPPING-7'});
-
-  assert.equal(request, '/shipping/orders/SHIPPING-7/tracking');
-  assert.equal(app.shippingEvents[0].description, '已签收');
-  assert.equal(app.trackingRedemptionId, 7);
-  assert.equal(app.shippingLoading, false);
 });
 
 test('ledger loads the signed-in user’s paged records', async () => {
@@ -78,12 +57,10 @@ test('switching to income resets the ledger to page one', async () => {
   assert.equal(calls[0].direction, 'CREDIT');
 });
 
-test('ledger failure leaves the balance and offers available', async () => {
+test('ledger failure leaves the account balance available', async () => {
   const app = mount({ get: async () => { throw new Error('unavailable'); } });
   app.account.balance = 50;
-  app.offers = [{ id: 1 }];
   await app.loadLedgers(1);
   assert.equal(app.account.balance, 50);
-  assert.equal(app.offers.length, 1);
   assert.ok(app.ledgerError);
 });

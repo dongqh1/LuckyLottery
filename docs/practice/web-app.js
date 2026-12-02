@@ -6,11 +6,9 @@
   const storageKey = "hmall-lottery-practice-v2";
   const services = [
     { id: "all", label: "全部服务" },
-    { id: "lottery", label: "抽奖服务" },
     { id: "points", label: "积分服务" },
     { id: "coupon", label: "优惠券服务" },
     { id: "membership", label: "会员服务" },
-    { id: "fulfillment", label: "履约服务" }
   ];
   const byId = new Map(questions.map(question => [question.id, question]));
   const serviceNames = new Map(services.map(service => [service.id, service.label]));

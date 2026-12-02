@@ -1,7 +1,5 @@
 package com.dongqh.lottery.service.benefit;
 
-import com.dongqh.hmapi.client.LogisticsClient;
-import com.dongqh.hmapi.dto.ShippingOrderDTO;
 import com.dongqh.lottery.domain.vo.benefit.BenefitView;
 import com.dongqh.lottery.exception.LotteryDomainException;
 import com.dongqh.lottery.domain.po.drawtransaction.UserBenefitRow;
@@ -15,10 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 public class LotteryBenefitQueryService {
@@ -27,11 +22,9 @@ public class LotteryBenefitQueryService {
     private static final LocalDate MAX_SAFE_END_DATE = LocalDate.of(9999, 12, 30);
 
     private final UserBenefitMapper benefits;
-    private final LogisticsClient logistics;
 
-    public LotteryBenefitQueryService(UserBenefitMapper benefits, LogisticsClient logistics) {
+    public LotteryBenefitQueryService(UserBenefitMapper benefits) {
         this.benefits = benefits;
-        this.logistics = logistics;
     }
 
     public PageResponse<BenefitView> pageMine(long userId, long page, long size, BenefitStatus status,
@@ -65,24 +58,12 @@ public class LotteryBenefitQueryService {
         if (rows.isEmpty()) {
             return List.of();
         }
-        List<Long> shippingIds = rows.stream().map(UserBenefitRow::getShippingOrderId)
-                .filter(Objects::nonNull).distinct().toList();
-        Map<Long, ShippingOrderDTO> shippingById = shippingIds.isEmpty() ? Map.of()
-                : logistics.getShippingOrdersByIds(shippingIds).stream()
-                .filter(order -> order.id() != null)
-                .collect(Collectors.toMap(ShippingOrderDTO::id, Function.identity(),
-                        (first, ignored) -> first));
-
         return rows.stream().map(benefit -> {
-            ShippingOrderDTO shipping = benefit.getShippingOrderId() == null
-                    ? null : shippingById.get(benefit.getShippingOrderId());
             return new BenefitView(benefit.getId(), benefit.getDrawRecordId(), benefit.getUserId(),
                     benefit.getPrizeId(), benefit.getPrizeType(), benefit.getPrizeName(),
                     benefit.getPrizeImageUrl(), benefit.getQuantity(), benefit.getStatus(),
                     benefit.getObtainedAt(), benefit.getExpireAt(), benefit.getRewardDefinitionId(),
-                    benefit.getRewardType(), benefit.getRewardQuantity(),
-                    shipping == null ? null : shipping.shippingNo(),
-                    shipping == null ? null : shipping.status());
+                    benefit.getRewardType(), benefit.getRewardQuantity());
         }).toList();
     }
 

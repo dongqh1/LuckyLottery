@@ -10,12 +10,9 @@ public record PointsRedemptionView(
         String redemptionNo,
         Long userId,
         Long skuId,
-        Long offerId,
-        Long hmallItemId,
         Integer quantity,
         Long unitPoints,
         Long totalPoints,
-        Integer cashPriceCent,
         String productCode,
         String productName,
         String skuCode,
@@ -25,10 +22,6 @@ public record PointsRedemptionView(
         PointsRedemptionStatus status,
         String reversalNo,
         String failureReason,
-        PointsShippingAddressView addressSnapshot,
-        Long shippingOrderId,
-        String shippingNo,
-        String shippingStatus,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {

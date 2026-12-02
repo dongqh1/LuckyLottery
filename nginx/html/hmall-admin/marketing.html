@@ -33,7 +33,6 @@
         <a href="users.html">用户管理</a>
         <a href="marketing.html" aria-current="page">抽奖活动</a>
         <a href="benefits-admin.html">优惠券、会员与积分</a>
-        <a href="shipping-admin.html">物流管理</a>
         <el-button size="small" @click="logout">退出</el-button>
       </nav>
     </header>
@@ -101,7 +100,6 @@
         <el-form-item label="发放内容">
           <el-select v-model="prizeForm.rewardType" @change="onPrizeTypeChange">
             <el-option-group label="常用奖励">
-              <el-option label="电商商品" value="PRODUCT"></el-option>
               <el-option label="积分" value="POINTS"></el-option>
               <el-option label="会员" value="MEMBERSHIP"></el-option>
             </el-option-group>
@@ -116,21 +114,6 @@
             <el-option label="一等奖" value="FIRST"></el-option><el-option label="二等奖" value="SECOND"></el-option>
             <el-option label="三等奖" value="THIRD"></el-option><el-option label="安慰奖" value="CONSOLATION"></el-option>
           </el-select>
-        </el-form-item>
-        <el-form-item v-if="prizeForm.rewardType === 'PRODUCT'" label="选择商品">
-          <el-select v-model="prizeForm.targetId" filterable remote clearable
-                     placeholder="输入商品关键词搜索" :remote-method="searchProducts"
-                     :loading="productSearchLoading" style="width:100%">
-            <el-option v-for="item in productOptions" :key="item.id"
-                       :label="productOptionLabel(item)" :value="item.id">
-              <div class="catalog-option product-option">
-                <img v-if="item.image" :src="item.image" alt="" class="product-option-image">
-                <span class="catalog-option-main"><strong>{{ item.name }}</strong><small>#{{ item.id }} · 库存 {{ item.stock }}</small></span>
-                <strong class="catalog-option-price">{{ formatCents(item.price) }}</strong>
-              </div>
-            </el-option>
-          </el-select>
-          <p class="field-hint">输入商品名称关键词，结果会显示售价和库存。</p>
         </el-form-item>
         <el-form-item v-if="prizeForm.rewardType === 'COUPON'" label="选择优惠券">
           <el-select v-model="prizeForm.targetId" filterable remote clearable

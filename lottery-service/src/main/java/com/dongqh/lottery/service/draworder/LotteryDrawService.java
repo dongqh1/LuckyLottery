@@ -18,51 +18,40 @@ import com.dongqh.lottery.domain.vo.draworder.DrawResultView;
 import com.dongqh.lottery.domain.po.drawtransaction.DrawRecordRow;
 import com.dongqh.lottery.enums.drawtransaction.DrawResultType;
 import com.dongqh.lottery.mapper.drawtransaction.DrawRecordMapper;
-import com.dongqh.lottery.domain.model.drawtransaction.DrawExecutionContext;
-import com.dongqh.lottery.domain.model.drawtransaction.DrawExecutionResult;
 import com.dongqh.lottery.domain.model.drawtransaction.DrawResultItem;
-import com.dongqh.lottery.service.drawtransaction.DrawTransactionService;
 import com.dongqh.lottery.enums.LotteryErrorCode;
 import com.dongqh.lottery.lock.DrawLockService;
-import com.dongqh.lottery.enums.prizecatalog.RewardType;
 import com.hmall.common.utils.UserContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class LotteryDrawService {
-    private static final Logger log = LoggerFactory.getLogger(LotteryDrawService.class);
-
     private final DrawOrderMapper orders;
     private final DrawRecordMapper records;
     private final DrawEligibilityService eligibility;
     private final DrawLockService locks;
     private final DrawOrderLifecycleService lifecycle;
-    private final DrawTransactionService transactions;
     private final DrawChanceReservationService drawChances;
 
     public LotteryDrawService(DrawOrderMapper orders, DrawRecordMapper records,
                               DrawEligibilityService eligibility, DrawLockService locks,
                               DrawOrderLifecycleService lifecycle,
-                              DrawTransactionService transactions, DrawChanceReservationService drawChances) {
+                              DrawChanceReservationService drawChances) {
         this.orders = orders;
         this.records = records;
         this.eligibility = eligibility;
         this.locks = locks;
         this.lifecycle = lifecycle;
-        this.transactions = transactions;
         this.drawChances = drawChances;
     }
 
     /**
-     * 执行一次抽奖请求：校验请求、预留次数、创建订单、完成抽奖并返回结果。
-     * 每个 requestId 只能对应一个抽奖订单，失败时由生命周期服务负责补偿。
+     * 校验并持久化抽奖命令，实际抽奖由 Redis Stream 消费组异步执行。
+     * 相同 requestId 重试时返回已有订单状态，不重复扣减抽奖次数。
      */
     public DrawOrderView draw(DrawCommand command) {
         validate(command);
@@ -76,11 +65,10 @@ public class LotteryDrawService {
 
         DrawEligibility drawEligibility = eligibility.load(command.activityId());
         LocalDate drawDate = drawEligibility.evaluatedAt().toLocalDate();
-        DrawOrderRow[] createdOrder = new DrawOrderRow[1];
         try {
             LockedDraw locked = locks.execute(command.activityId(), userId, () -> {
                 DrawOrderRow second = orders.selectByRequestId(command.requestId());
-                if (second != null) return new LockedDraw(resolveExisting(second, command, userId), null, null);
+                if (second != null) return new LockedDraw(resolveExisting(second, command, userId), null);
 
                 DrawChanceReservationCommand chanceCommand = new DrawChanceReservationCommand(
                         command.requestId(), command.activityId(), userId, command.drawCount(), drawDate);
@@ -91,27 +79,19 @@ public class LotteryDrawService {
                 DrawOrderRow processing;
                 try {
                     processing = lifecycle.createProcessing(new NewDrawOrder(command.requestId(), userId,
-                            command.activityId(), command.drawCount(), drawDate));
+                            command.activityId(), command.drawCount(), drawDate), drawEligibility);
                 } catch (RuntimeException error) {
                     drawChances.release(command.requestId());
                     throw error;
                 }
-                createdOrder[0] = processing;
-                return new LockedDraw(null, processing, drawDate);
+                return new LockedDraw(null, processing);
             });
 
             if (locked.existingView() != null) return locked.existingView();
-            DrawOrderRow order = locked.order();
-            DrawExecutionResult result = transactions.execute(new DrawExecutionContext(order.getId(),
-                    command.requestId(), userId, command.activityId(), command.drawCount(),
-                    locked.drawDate(), drawEligibility.noWinWeight(), drawEligibility.prizes(),
-                    drawEligibility.evaluatedAt()));
-            return fromExecution(order, result);
+            return toStoredView(locked.order());
         } catch (LotteryDomainException error) {
-            compensateIfNeeded(createdOrder[0], drawEligibility.evaluatedAt());
             throw error;
         } catch (RuntimeException error) {
-            compensateIfNeeded(createdOrder[0], drawEligibility.evaluatedAt());
             throw new LotteryDomainException(LotteryErrorCode.DRAW_TRANSACTION_FAILED);
         }
     }
@@ -134,9 +114,7 @@ public class LotteryDrawService {
                 || !command.drawCount().equals(order.getDrawCount())) {
             throw new LotteryDomainException(LotteryErrorCode.IDEMPOTENCY_CONFLICT);
         }
-        if (order.getStatus() == DrawOrderStatus.PROCESSING) {
-            throw new LotteryDomainException(LotteryErrorCode.DRAW_ORDER_PROCESSING);
-        }
+        if (order.getStatus() == DrawOrderStatus.PROCESSING) return toStoredView(order);
         if (order.getStatus() == DrawOrderStatus.FAILED) {
             throw new LotteryDomainException(LotteryErrorCode.DRAW_ORDER_FAILED);
         }
@@ -150,31 +128,14 @@ public class LotteryDrawService {
                 order.getDrawDate(), order.getStatus(), order.getFailReason(), order.getCompletedAt(), resultViews);
     }
 
-    private DrawOrderView fromExecution(DrawOrderRow order, DrawExecutionResult result) {
-        List<DrawResultView> items = result.items().stream().map(this::toView).toList();
-        return new DrawOrderView(order.getId(), order.getRequestId(), order.getActivityId(), order.getDrawCount(),
-                order.getDrawDate(), result.status(), null, result.completedAt(), items);
-    }
-
     private DrawResultView toView(DrawResultItem item) {
         return new DrawResultView(item.recordId(), item.sequenceNo(), item.resultType(), item.prizeId(),
-                item.prizeName(), item.prizeType(), item.prizeImageUrl(), item.benefitId(), item.itemId());
+                item.prizeName(), item.prizeType(), item.prizeImageUrl(), item.benefitId());
     }
 
     private DrawResultView toView(DrawRecordRow row) {
-        Long itemId = row.getRewardType() == RewardType.PRODUCT ? row.getRewardTargetId() : null;
         return new DrawResultView(row.getId(), row.getSequenceNo(), row.getResultType(), row.getPrizeId(),
-                row.getPrizeName(), row.getPrizeType(), row.getPrizeImageUrl(), row.getBenefitId(), itemId);
-    }
-
-    private void compensateIfNeeded(DrawOrderRow order, LocalDateTime occurredAt) {
-        if (order == null) return;
-        try {
-            lifecycle.markFailedAndRequestRelease(order, "DRAW_TRANSACTION_FAILED", occurredAt);
-        } catch (RuntimeException compensationError) {
-            log.error("Failed to compensate lottery draw, requestId={}, orderId={}",
-                    order.getRequestId(), order.getId(), compensationError);
-        }
+                row.getPrizeName(), row.getPrizeType(), row.getPrizeImageUrl(), row.getBenefitId());
     }
 
     private void requireActiveChance(DrawChanceReservationResult reservation) {
@@ -204,7 +165,6 @@ public class LotteryDrawService {
         }
     }
 
-    private record LockedDraw(DrawOrderView existingView, DrawOrderRow order,
-                              LocalDate drawDate) {
+    private record LockedDraw(DrawOrderView existingView, DrawOrderRow order) {
     }
 }

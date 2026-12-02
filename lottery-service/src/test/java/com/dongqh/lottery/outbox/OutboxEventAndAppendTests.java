@@ -4,7 +4,7 @@ import com.dongqh.lottery.outbox.event.DrawConfirmedEvent;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
 import com.dongqh.lottery.outbox.event.DrawEventType;
 import com.dongqh.lottery.outbox.event.DrawReleaseRequestedEvent;
-import com.dongqh.lottery.outbox.event.PrizeFulfillmentRequestedEvent;
+import com.dongqh.lottery.outbox.event.PrizeRewardRequestedEvent;
 import com.dongqh.lottery.outbox.mapper.MessageOutboxMapper;
 import com.dongqh.lottery.outbox.model.MessageOutbox;
 import com.dongqh.lottery.outbox.model.OutboxStatus;
@@ -32,7 +32,7 @@ class OutboxEventAndAppendTests {
 
     @Test
     void fulfillmentEventContainsStableIdsAndIgnoresLegacyRewardFields() throws Exception {
-        assertThat(Arrays.stream(PrizeFulfillmentRequestedEvent.class.getRecordComponents())
+        assertThat(Arrays.stream(PrizeRewardRequestedEvent.class.getRecordComponents())
                 .map(component -> component.getName()).toList())
                 .containsExactly("benefitId", "drawRecordId", "prizeId");
 
@@ -43,7 +43,7 @@ class OutboxEventAndAppendTests {
         var envelope = new DrawEventEnvelope(UUID.randomUUID(), DrawEventType.PRIZE_FULFILLMENT_REQUESTED, 1,
                 "request-legacy", 21L, 31L, 41L, LocalDateTime.of(2026, 7, 31, 12, 30), legacyPayload);
 
-        PrizeFulfillmentRequestedEvent decoded = envelope.payloadAs(PrizeFulfillmentRequestedEvent.class, json);
+        PrizeRewardRequestedEvent decoded = envelope.payloadAs(PrizeRewardRequestedEvent.class, json);
         assertThat(decoded.benefitId()).isEqualTo(51L);
         assertThat(decoded.drawRecordId()).isEqualTo(52L);
         assertThat(decoded.prizeId()).isEqualTo(53L);
@@ -71,10 +71,10 @@ class OutboxEventAndAppendTests {
         assertRoundTrip(DrawEventType.DRAW_RELEASE_REQUESTED,
                 new DrawReleaseRequestedEvent(1, LocalDate.of(2026, 7, 31), "DRAW_TRANSACTION_FAILED"),
                 DrawReleaseRequestedEvent.class);
-        var fulfillment = new PrizeFulfillmentRequestedEvent(51L, 52L, 53L);
+        var fulfillment = new PrizeRewardRequestedEvent(51L, 52L, 53L);
         assertRoundTrip(DrawEventType.PRIZE_FULFILLMENT_REQUESTED, fulfillment,
-                PrizeFulfillmentRequestedEvent.class);
-        assertThatThrownBy(() -> new PrizeFulfillmentRequestedEvent(null, 52L, 53L))
+                PrizeRewardRequestedEvent.class);
+        assertThatThrownBy(() -> new PrizeRewardRequestedEvent(null, 52L, 53L))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

@@ -7,7 +7,7 @@ import com.dongqh.points.domain.vo.points.PointsPageResponse;
 import com.dongqh.points.domain.vo.points.PointsRedemptionView;
 
 public interface PointsRedemptionService {
-    PointsRedemptionView create(long userId, String authorization, CreatePointsRedemptionCommand command);
+    PointsRedemptionView create(long userId, CreatePointsRedemptionCommand command);
 
     PointsRedemptionView get(long userId, String redemptionNo);
 

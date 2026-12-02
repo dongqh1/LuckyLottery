@@ -22,7 +22,7 @@ import com.dongqh.lottery.enums.LotteryErrorCode;
 import com.dongqh.lottery.outbox.event.DrawConfirmedEvent;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
 import com.dongqh.lottery.outbox.event.DrawEventType;
-import com.dongqh.lottery.outbox.event.PrizeFulfillmentRequestedEvent;
+import com.dongqh.lottery.outbox.event.PrizeRewardRequestedEvent;
 import com.dongqh.lottery.outbox.service.OutboxService;
 import com.dongqh.lottery.enums.prizecatalog.PrizeType;
 import com.dongqh.lottery.enums.prizecatalog.RewardType;
@@ -107,7 +107,7 @@ class DrawTransactionServiceTests {
         assertThat(result.status()).isEqualTo(DrawOrderStatus.SUCCESS);
         assertThat(result.completedAt()).isEqualTo(context.drawTime());
         assertThat(result.items()).containsExactly(new DrawResultItem(101L, 1, DrawResultType.WIN,
-                61L, "Task Prize", PrizeType.COUPON, "https://img/prize.png", 102L, null));
+                61L, "Task Prize", PrizeType.COUPON, "https://img/prize.png", 102L));
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<WeightedPrize>> weights = ArgumentCaptor.forClass(List.class);
@@ -116,7 +116,7 @@ class DrawTransactionServiceTests {
 
         ArgumentCaptor<DrawRecordRow> record = ArgumentCaptor.forClass(DrawRecordRow.class);
         verify(records).insert(record.capture());
-        assertRecordDoesNotCopyCatalogOrReward(record.getValue());
+        assertRecordDoesNotCopyCatalog(record.getValue());
         assertThat(record.getValue().getOrderId()).isEqualTo(5L);
         assertThat(record.getValue().getRequestId()).isEqualTo(context.requestId());
         assertThat(record.getValue().getUserId()).isEqualTo(context.userId());
@@ -154,13 +154,11 @@ class DrawTransactionServiceTests {
             assertThat(item.resultType()).isEqualTo(DrawResultType.NO_WIN);
             assertThat(item.prizeId()).isNull();
             assertThat(item.benefitId()).isNull();
-            assertThat(item.itemId()).isNull();
         });
         ArgumentCaptor<DrawRecordRow> inserted = ArgumentCaptor.forClass(DrawRecordRow.class);
         verify(records).insert(inserted.capture());
         assertThat(inserted.getValue().getResultType()).isEqualTo(DrawResultType.NO_WIN);
         assertThat(inserted.getValue().getPrizeId()).isNull();
-        assertThat(inserted.getValue().getRewardDefinitionId()).isNull();
         verify(inventory, never()).decrementIfAvailable(org.mockito.ArgumentMatchers.anyLong());
         verify(benefits, never()).insert(any(UserBenefitRow.class));
         ArgumentCaptor<DrawEventEnvelope> event = ArgumentCaptor.forClass(DrawEventEnvelope.class);
@@ -287,18 +285,14 @@ class DrawTransactionServiceTests {
         });
         assertThat(events.get(0).payloadAs(DrawConfirmedEvent.class, json))
                 .isEqualTo(new DrawConfirmedEvent(context.drawCount(), context.drawDate()));
-        assertThat(events.get(1).payloadAs(PrizeFulfillmentRequestedEvent.class, json))
-                .isEqualTo(new PrizeFulfillmentRequestedEvent(102L, results.get(0).recordId(), 61L));
+        assertThat(events.get(1).payloadAs(PrizeRewardRequestedEvent.class, json))
+                .isEqualTo(new PrizeRewardRequestedEvent(102L, results.get(0).recordId(), 61L));
     }
 
-    private void assertRecordDoesNotCopyCatalogOrReward(DrawRecordRow row) {
+    private void assertRecordDoesNotCopyCatalog(DrawRecordRow row) {
         assertThat(row.getPrizeName()).isNull();
         assertThat(row.getPrizeType()).isNull();
         assertThat(row.getPrizeImageUrl()).isNull();
-        assertThat(row.getRewardDefinitionId()).isNull();
-        assertThat(row.getRewardType()).isNull();
-        assertThat(row.getRewardTargetId()).isNull();
-        assertThat(row.getRewardQuantity()).isNull();
     }
 
     private void assertBenefitDoesNotCopyReward(UserBenefitRow row) {

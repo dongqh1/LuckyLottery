@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>抽奖微服务 · 代码练习册</title>
+  <style>:root {
+  --paper: #f8fafc;
+  --canvas: #edf2f6;
+  --ink: #20333d;
+  --muted: #627480;
+  --line: #d2dce4;
+  --teal: #137b80;
+  --teal-soft: #e3f1f1;
+  --indigo: #4a4f88;
+  --white: #fff;
+  --code: #f1f5f8;
+  --mono: "Cascadia Code", "Consolas", "Microsoft YaHei", monospace;
+  --body: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.7; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid #69b6bb; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.masthead { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 23px 40px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 17px; min-width: 0; }
+.brand-mark { font-family: var(--mono); font-weight: 700; font-size: 27px; color: var(--teal); letter-spacing: -3px; border: 1px solid #9cc6c9; width: 56px; height: 54px; display: grid; place-items: center; border-radius: 11px; flex-shrink: 0; }
+.eyebrow { margin: 0 0 2px; font-size: 10px; font-weight: 650; letter-spacing: 2px; color: var(--muted); }
+h1 { margin: 0; font-family: "Bahnschrift", "Microsoft YaHei", sans-serif; font-size: 24px; line-height: 1.5; font-weight: 650; }
+.masthead-actions { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
+.offline-label { color: var(--muted); font-size: 12px; display: inline-flex; gap: 7px; align-items: center; }
+.offline-label span { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); }
+.button { border-radius: 7px; border: 1px solid transparent; padding: 8px 14px; font-size: 12px; font-weight: 600; line-height: 1.5; background: none; white-space: nowrap; transition: background .12s, border-color .12s; }
+.primary { background: var(--teal); color: var(--white); border-color: var(--teal); }
+.primary:hover { background: #0d666c; }
+.secondary { background: var(--white); border-color: var(--line); color: var(--ink); }
+.secondary:hover { border-color: #8da8b6; background: #f5f9fa; }
+.quiet { color: var(--muted); }
+.quiet:hover { background: #e7eef3; }
+.intro-strip { padding: 14px 40px; display: flex; justify-content: space-between; align-items: center; gap: 20px; border-bottom: 1px solid var(--line); background: #e6eef2; }
+.intro-strip p { margin: 0; font-size: 12px; font-weight: 600; }
+.intro-strip p span { font-weight: 400; color: var(--muted); margin-left: 14px; }
+.intro-note { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+.workspace { display: grid; grid-template-columns: 280px minmax(0, 1fr); max-width: 1580px; margin: 0 auto; align-items: start; }
+.sidebar { padding: 28px 21px 32px 25px; border-right: 1px solid var(--line); background: var(--paper); height: calc(100vh - 155px); overflow-y: auto; position: sticky; top: 0; }
+.progress-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; }
+.progress-head strong { font-family: var(--mono); color: var(--teal); font-size: 15px; }
+.progress-track { height: 4px; border-radius: 3px; background: #dfe9ed; margin-top: 10px; overflow: hidden; }
+.progress-track span { display: block; height: 100%; background: var(--teal); width: 0; transition: width .2s; }
+.draft-note { font-size: 11px; color: var(--muted); margin: 10px 0 20px; line-height: 1.7; }
+.service-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 24px; }
+.service-button { border: 1px solid var(--line); background: var(--white); color: var(--muted); text-align: left; border-radius: 7px; padding: 8px 10px; display: flex; justify-content: space-between; font-size: 12px; }
+.service-button span:last-child { font-family: var(--mono); font-size: 11px; opacity: .7; }
+.service-button.active { background: var(--teal-soft); border-color: #99c8ca; color: #126c72; font-weight: 600; }
+.search-label { font-size: 11px; color: var(--muted); display: block; margin: 0 0 6px; }
+.search-box { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 7px; background: var(--white); }
+.search-box > span { margin-left: 10px; color: var(--muted); font-size: 22px; line-height: 1; }
+.search-box input { width: 100%; min-width: 0; padding: 10px 8px; background: transparent; border: 0; color: var(--ink); font-size: 12px; }
+.list-heading { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; margin: 25px 2px 9px; }
+.question-list { list-style: none; padding: 0; margin: 0; }
+.question-list li + li { margin-top: 5px; }
+.question-button { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 10px 11px; color: var(--ink); }
+.question-button:hover { background: #ebf1f4; }
+.question-button.active { background: var(--white); border-color: #a5c6cd; box-shadow: inset 3px 0 0 var(--teal); }
+.q-meta { display: flex; justify-content: space-between; color: var(--muted); font-family: var(--mono); font-size: 10px; margin-bottom: 4px; }
+.q-state { font-family: var(--body); color: var(--teal); }
+.q-title { font-size: 12px; line-height: 1.6; display: block; }
+.sidebar-footer { color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); padding-top: 16px; margin: 22px 0 0; }
+.main-area { min-width: 0; padding: 35px 45px 40px; }
+.question-panel { max-width: 1060px; margin: 0 auto; }
+.question-topline { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 13px; }
+.question-kicker { font-size: 12px; font-weight: 650; color: var(--teal); display: flex; gap: 10px; align-items: center; }
+.question-kicker #question-id { font-family: var(--mono); color: var(--muted); }
+.separator { color: #a0b1ba; }
+.question-level { display: flex; gap: 10px; color: var(--muted); font-size: 11px; }
+#question-level { padding: 0 7px; border: 1px solid #c3cedf; color: var(--indigo); border-radius: 4px; }
+#question-title { font-size: 28px; line-height: 1.5; letter-spacing: -.3px; margin: 0 0 14px; font-weight: 650; }
+.purpose { color: #415965; font-size: 14px; line-height: 1.9; margin: 0 0 17px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+.tag { font-size: 10px; color: #5c6c7a; background: #e5ebf1; padding: 3px 8px; border-radius: 4px; }
+h3 { font-size: 13px; font-weight: 650; margin: 0 0 10px; }
+.source-section { border: 1px solid var(--line); background: var(--paper); border-radius: 9px; padding: 16px 19px; }
+.source-entry + .source-entry { padding-top: 9px; margin-top: 9px; border-top: 1px solid #e1e8ed; }
+.source-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.source-entry .source-code-path { font-family: var(--mono); font-size: 11px; color: #476475; word-break: break-all; text-decoration: none; }
+.source-entry .source-code-path:hover { text-decoration: underline; }
+.source-symbol { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; overflow-wrap: anywhere; }
+.copy-path { border: 0; font-size: 10px; color: var(--teal); background: transparent; padding: 3px 0; white-space: nowrap; }
+.scope { font-size: 11px; color: var(--muted); margin: 12px 0 0; border-top: 1px dashed var(--line); padding-top: 10px; }
+.component-note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 18px 2px; align-items: baseline; }
+.small-label { font-size: 11px; color: var(--teal); font-weight: 600; white-space: nowrap; }
+.component-note p { font-size: 12px; color: #48616e; line-height: 1.8; margin: 0; }
+.context-details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+summary { cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.context-details > summary { font-size: 12px; font-weight: 600; padding: 12px 3px; display: flex; align-items: center; gap: 10px; }
+.context-details > summary::before { content: "+"; font-family: var(--mono); color: var(--teal); }
+.context-details[open] > summary::before { content: "−"; }
+.context-details summary span { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: auto; }
+.context-details ul, .answer-body ul, .checks-section ul { margin: 0; padding: 0 0 0 19px; color: #435d69; font-size: 12px; line-height: 1.9; }
+.context-details ul { padding: 0 16px 15px 28px; }
+.context-details li + li, .answer-body li + li, .checks-section li + li { margin-top: 7px; }
+.section-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.section-heading h3 { margin: 0; }
+.section-heading span { font-size: 10px; color: var(--muted); }
+.requirements { counter-reset: step; padding: 0; margin: 0 0 27px; list-style: none; display: grid; gap: 9px; }
+.requirements li { font-size: 12px; line-height: 1.8; position: relative; padding-left: 32px; color: #3c5663; }
+.requirements li::before { counter-increment: step; content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 1px; font-size: 10px; font-family: var(--mono); color: var(--teal); }
+.editor-section { border: 1px solid #b8cad4; border-radius: 10px; overflow: hidden; background: var(--paper); }
+.editor-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; border-bottom: 1px solid #cbd7df; gap: 14px; }
+.editor-toolbar h3 { margin: 0; }
+#code-language { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 10px; font-family: var(--mono); text-transform: uppercase; }
+#save-status { font-size: 10px; color: var(--teal); text-align: right; }
+.editor-shell { background: var(--code); min-width: 0; }
+#practice-editor { display: block; resize: vertical; border: 0; outline-offset: -3px; width: 100%; min-width: 0; min-height: 380px; height: 560px; padding: 22px; background: var(--code); color: #294556; font-size: 12px; line-height: 1.9; font-family: var(--mono); tab-size: 4; overflow-x: auto; white-space: pre; }
+.editor-footnote { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; color: var(--muted); border-top: 1px solid #d2dfe5; padding: 9px 15px; }
+.editor-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--white); }
+.editor-actions > div { display: flex; flex-wrap: wrap; gap: 3px; }
+.answer-details { margin: 20px 0 26px; border: 1px solid #b9cccf; border-radius: 9px; background: var(--paper); overflow: hidden; }
+.answer-details > summary { padding: 16px 18px; display: flex; justify-content: space-between; gap: 15px; color: #1b6b70; font-size: 13px; font-weight: 650; background: #e7f0f1; }
+.answer-summary { display: inline-flex; align-items: center; gap: 10px; }
+.answer-icon { font-family: var(--mono); font-size: 16px; font-weight: 400; }
+.answer-details[open] .answer-icon { font-size: 0; }
+.answer-details[open] .answer-icon::before { content: "−"; font-size: 16px; }
+.answer-hint { font-size: 10px; color: var(--muted); font-weight: 400; }
+.answer-body { padding: 18px; }
+.answer-toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 11px; color: var(--muted); }
+.answer-pre { margin: 0 0 22px; padding: 20px; font-family: var(--mono); font-size: 12px; line-height: 1.9; background: var(--code); border: 1px solid #d6e1e8; border-radius: 7px; white-space: pre; max-height: 850px; overflow: auto; }
+.answer-pre code { font-family: inherit; }
+.checks-section { border-left: 3px solid #c2c6e0; padding: 2px 0 2px 18px; margin-top: 24px; }
+.checks-section h3 { color: var(--indigo); }
+.bottom-nav { border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 22px; margin-top: 30px; }
+#question-position { font-size: 11px; color: var(--muted); }
+.usage-note { font-size: 11px; color: var(--muted); margin: 24px 0 0; line-height: 1.9; }
+.empty-state { text-align: center; padding: 120px 20px; }
+.empty-symbol { color: var(--teal); font-family: var(--mono); font-size: 40px; }
+.empty-state h2 { font-size: 22px; margin-top: 16px; }
+.empty-state p { color: var(--muted); font-size: 13px; }
+.toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); color: var(--white); background: #243f4b; padding: 10px 20px; border-radius: 8px; font-size: 12px; box-shadow: 0 6px 22px #1b35432a; z-index: 10; max-width: calc(100vw - 30px); text-align: center; }
+.clipboard-fallback { position: fixed; opacity: 0; width: 1px; height: 1px; left: -100px; }
+@media (min-width: 1700px) { .masthead, .intro-strip { padding-left: max(40px, calc((100vw - 1500px) / 2)); padding-right: max(40px, calc((100vw - 1500px) / 2)); } }
+@media (max-width: 1050px) { .main-area { padding: 30px 25px; } .workspace { grid-template-columns: 250px minmax(0, 1fr); } .sidebar { padding-left: 17px; padding-right: 17px; } .intro-strip p span { display: none; } .editor-footnote { flex-direction: column; gap: 2px; } }
+@media (max-width: 760px) {
+  .masthead { padding: 18px 18px; gap: 14px; align-items: start; }
+  .brand { gap: 11px; } .brand-mark { width: 42px; height: 44px; font-size: 21px; }
+  .eyebrow { font-size: 8px; letter-spacing: 1px; } h1 { font-size: 17px; }
+  .masthead-actions { gap: 0; } .offline-label { display: none; } .masthead-actions .button { padding: 7px 10px; font-size: 11px; }
+  .intro-strip { padding: 12px 18px; } .intro-strip p { font-size: 11px; } .intro-note { display: none; }
+  .workspace { display: block; }
+  .sidebar { position: static; height: auto; overflow: visible; padding: 20px 18px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .draft-note { margin-bottom: 14px; } .service-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 17px; }
+  .question-list { display: flex; gap: 7px; overflow-x: auto; padding: 3px 3px 9px; }
+  .question-list li { flex: 0 0 180px; } .question-list li + li { margin-top: 0; } .question-button { height: 100%; background: #f0f4f7; }
+  .list-heading { margin-top: 17px; } .sidebar-footer { display: none; }
+  .main-area { padding: 24px 18px 35px; } #question-title { font-size: 23px; }
+  .question-topline { gap: 10px; } .question-level { gap: 6px; font-size: 10px; }
+  .source-section { padding: 14px; } .source-entry { gap: 10px; } .source-entry .source-code-path { font-size: 10px; }
+  .component-note { display: block; } .component-note p { margin-top: 5px; }
+  .context-details > summary { font-size: 11px; } .context-details summary span { display: none; }
+  #practice-editor { padding: 16px; font-size: 11px; min-height: 360px; }
+  .editor-actions { flex-wrap: wrap; padding: 11px; gap: 10px; } .editor-actions > div { flex: 1 1 100%; }
+  .editor-actions #mark-done { width: 100%; }
+  .answer-hint { display: none; } .answer-body { padding: 13px; } .answer-pre { font-size: 11px; padding: 14px; }
+  .empty-state { padding-top: 60px; } .question-purpose, .purpose { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">{ }</span>
+      <div><p class="eyebrow">LUCKYHUB / 代码练习册</p><h1>把中奖奖励，自己写一遍。</h1></div>
+    </div>
+    <div class="masthead-actions">
+      <span class="offline-label"><span aria-hidden="true"></span>离线可用</span>
+      <button id="export-drafts" class="button secondary" type="button">导出草稿</button>
+    </div>
+  </header>
+
+  <div class="intro-strip">
+    <p>积分 · 优惠券 · 会员 <span>三个奖励服务的真实代码，按步骤补完整段逻辑。</span></p>
+    <span class="intro-note">答案在每题下方，默认折叠。</span>
+  </div>
+
+  <div class="workspace">
+    <aside class="sidebar" aria-label="服务与练习目录">
+      <div class="progress-head"><span>我的进度</span><strong id="progress-count">0 / 14</strong></div>
+      <div class="progress-track" aria-hidden="true"><span id="progress-bar"></span></div>
+      <p class="draft-note">草稿保存在当前浏览器，换浏览器前请导出。</p>
+      <nav id="service-nav" class="service-nav" aria-label="按服务筛选"></nav>
+      <label class="search-label" for="search-input">查找主题或代码文件</label>
+      <div class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="例如：幂等、锁、分页" autocomplete="off"></div>
+      <div class="list-heading"><span>练习目录</span><span id="result-count">14 题</span></div>
+      <ol id="question-list" class="question-list"></ol>
+      <p class="sidebar-footer">先独立补写，再展开答案。<br>“已完成”由你标记，不自动判题。</p>
+    </aside>
+
+    <main class="main-area">
+      <section id="empty-state" class="empty-state" hidden>
+        <span class="empty-symbol" aria-hidden="true">{ ? }</span>
+        <h2>没有找到匹配的练习</h2>
+        <p>试试“Redis”“事务”等关键词，或切换到全部服务。</p>
+        <button id="clear-filters" class="button primary" type="button">查看全部练习</button>
+      </section>
+
+      <article id="question-panel" class="question-panel">
+        <div class="question-topline"><div class="question-kicker"><span id="question-service"></span><span class="separator">/</span><span id="question-id"></span></div><div class="question-level"><span id="question-level"></span><span id="question-minutes"></span></div></div>
+        <h2 id="question-title"></h2>
+        <p id="question-purpose" class="purpose"></p>
+        <div id="question-tags" class="tags"></div>
+
+        <section class="source-section" aria-labelledby="source-title">
+          <h3 id="source-title">代码在哪里</h3>
+          <div id="source-list" class="source-list"></div>
+          <p id="question-scope" class="scope"></p>
+        </section>
+
+        <div class="component-note"><span class="small-label">主题组件</span><p id="question-component"></p></div>
+        <details class="context-details"><summary>已提供的上下文与依赖 <span>开始补写前先看这里</span></summary><ul id="question-context"></ul></details>
+
+        <section class="task-section" aria-labelledby="task-title"><div class="section-heading"><h3 id="task-title">这一题要完成什么</h3><span>按步骤补写</span></div><ol id="question-requirements" class="requirements"></ol></section>
+
+        <section class="editor-section" aria-labelledby="editor-title">
+          <div class="editor-toolbar"><h3 id="editor-title">你的实现 <span id="code-language"></span></h3><span id="save-status" role="status" aria-live="polite">未开始</span></div>
+          <div class="editor-shell"><textarea id="practice-editor" aria-label="填写本题代码" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off"></textarea></div>
+          <div class="editor-footnote"><span>保留方法签名与中文步骤，把 TODO 换成你的代码。</span><span>Tab 缩进 · Shift+Tab 切换焦点</span></div>
+          <div class="editor-actions"><div><button id="copy-practice" class="button secondary" type="button">复制我的代码</button><button id="reset-draft" class="button quiet" type="button">恢复题目骨架</button></div><button id="mark-done" class="button primary" type="button" aria-pressed="false">标记已完成</button></div>
+        </section>
+
+        <details id="answer-details" class="answer-details">
+          <summary><span class="answer-summary"><span class="answer-icon" aria-hidden="true">＋</span>查看参考答案</span><span class="answer-hint">完成补写后再打开</span></summary>
+          <div class="answer-body"><div class="answer-toolbar"><span>完整参考代码 · 中文步骤注释</span><button id="copy-answer" class="button secondary" type="button">复制参考答案</button></div><pre class="answer-pre"><code id="answer-code"></code></pre><h3>为什么这样写</h3><ul id="answer-explanation"></ul></div>
+        </details>
+
+        <section class="checks-section" aria-labelledby="checks-title"><h3 id="checks-title">写完后，用这些场景自查</h3><ul id="question-checks"></ul></section>
+        <div class="bottom-nav"><button id="previous-question" class="button secondary" type="button">← 上一题</button><span id="question-position"></span><button id="next-question" class="button secondary" type="button">下一题 →</button></div>
+        <p class="usage-note">练习是现有类中的方法或配置片段。要运行 Java，请放进项目练习副本并保留原类依赖；网页用于补写和对照，不执行 Java。</p>
+      </article>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script id="exercise-data" type="application/json">{"sourceRoot": "E:/ANotes/software/hmall-lottery", "questions": [{"id": "P01", "service": "points", "title": "实现积分变更的幂等闭环", "level": "综合", "minutes": 35, "tags": ["积分账户", "幂等", "事务", "并发"], "purpose": "完成一次已经校验参数的积分入账或扣账：更新余额、写入唯一业务流水，并处理重复调用与并发竞争。", "component": "PointsAccountServiceImpl 是积分领域服务。公开的 credit/debit/adjust 方法开启 READ_COMMITTED 事务后调用 mutate；mutate 本身是私有方法，不能脱离该事务单独调用。账户 Mapper 负责原子余额更新，流水 Mapper 负责业务唯一键占位。", "sources": [{"path": "points-service/src/main/java/com/dongqh/points/service/points/impl/PointsAccountServiceImpl.java", "symbol": "mutate", "line": 155}], "scope": "完整方法", "context": ["所在包为 com.dongqh.luckyhub.points.service.impl；这是 PointsAccountServiceImpl 的完整私有 mutate 方法。", "已有成员：PointsAccountMapper accountMapper、PointsLedgerMapper ledgerMapper；类型均来自 com.dongqh.luckyhub.points.mapper。", "ValidMutation 是本类私有 record，含 userId、businessType、businessId、amount、remark；公开入口已通过 validateMutation 保证金额为正、业务类型允许、业务号规范化。", "PointsDirection 来自 com.dongqh.luckyhub.points.enums，只有 CREDIT 与 DEBIT；PointsAccount、PointsLedger 来自 .entity，PointsLedgerView 来自 .vo。", "已有 requireEnabledUser、findLedger、validateLedger、requireAccount、requireLedger、view、error 辅助方法；validateLedger 不匹配时抛出 POINTS_IDEMPOTENCY_CONFLICT。", "已有 markRollbackOnly()，内部调用 Spring TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()。正常返回胜出流水时也要回滚本事务中的余额更新。", "points_ledger 的 (business_type,business_id) 唯一键是幂等依据；accountMapper 更新返回影响行数，ledgerMapper.claim 使用 INSERT IGNORE，成功返回 1。"], "requirements": ["[P01-1] 检查用户是否启用，确保账户存在，再按业务类型和业务号查询流水。", "[P01-2] 若流水已经存在，校验其与本次变更一致并立即返回，避免再次更新余额。", "[P01-3] 根据 CREDIT/DEBIT 调用防溢出入账或余额充足扣账；影响行数不是 1 时抛出对应领域错误。", "[P01-4] 读取账户余额，填齐流水的用户、业务类型、业务号、方向、金额、变更后余额与备注。", "[P01-5] 流水占位成功时读取数据库中的该业务流水并转换为返回视图。", "[P01-6] 流水占位失败时读取胜出流水、校验本次请求、标记本事务回滚并返回胜出结果。"], "starter": "private PointsLedgerView mutate(ValidMutation mutation, PointsDirection direction) {\n    // TODO [P01-1]：检查用户、确保账户存在并查询已有流水。\n\n\n    // TODO [P01-2]：实现已有业务流水的校验与幂等返回。\n\n\n    // TODO [P01-3]：按积分方向原子更新余额，并处理更新失败。\n\n\n    // TODO [P01-4]：读取账户并构造完整流水对象。\n\n\n    // TODO [P01-5]：实现流水占位成功后的返回。\n\n\n    // TODO [P01-6]：处理并发胜出流水，回滚本事务的余额变更并返回。\n\n}", "answer": "    private PointsLedgerView mutate(ValidMutation mutation, PointsDirection direction) {\n        // [P01-1] 确认用户可用，幂等创建积分账户，并查找该业务键已有流水。\n        requireEnabledUser(mutation.userId());\n        accountMapper.ensureAccount(mutation.userId());\n        PointsLedger existing = findLedger(mutation.businessType(), mutation.businessId());\n        // [P01-2] 已有流水必须与本次用户、业务、方向和金额一致，匹配时直接返回。\n        if (existing != null) {\n            validateLedger(existing, mutation, direction);\n            return view(existing);\n        }\n\n        // [P01-3] 按方向执行原子余额更新；入账溢出或扣账余额不足时抛出对应错误。\n        int updated = direction == PointsDirection.CREDIT\n                ? accountMapper.creditIfNoOverflow(mutation.userId(), mutation.amount())\n                : accountMapper.debitIfSufficient(mutation.userId(), mutation.amount());\n        if (updated != 1) {\n            throw error(direction == PointsDirection.CREDIT\n                    ? PointsErrorCode.POINTS_AMOUNT_INVALID\n                    : PointsErrorCode.POINTS_INSUFFICIENT);\n        }\n\n        // [P01-4] 读取更新后的余额，并构造记录本次业务与余额快照的完整流水。\n        PointsAccount account = requireAccount(mutation.userId());\n        PointsLedger ledger = new PointsLedger();\n        ledger.setUserId(mutation.userId());\n        ledger.setBusinessType(mutation.businessType());\n        ledger.setBusinessId(mutation.businessId());\n        ledger.setDirection(direction);\n        ledger.setAmount(mutation.amount());\n        ledger.setBalanceAfter(account.getBalance());\n        ledger.setRemark(mutation.remark());\n\n        // [P01-5] 尝试凭唯一键占位；成功后重新读取已落库流水并返回。\n        if (ledgerMapper.claim(ledger) == 1) {\n            return view(requireLedger(mutation.businessType(), mutation.businessId()));\n        }\n\n        // [P01-6] 并发占位失败时校验胜出流水，将本事务标记回滚，避免重复变更余额。\n        PointsLedger winner = requireLedger(mutation.businessType(), mutation.businessId());\n        validateLedger(winner, mutation, direction);\n        markRollbackOnly();\n        return view(winner);\n    }", "explanation": ["先查已有流水可快速处理重复调用，但并发请求可能同时查不到，最终仍需数据库唯一键确定胜者。", "余额变更使用数据库条件更新，不能改为先在 Java 中检查余额再直接写回。", "余额先更新而流水占位失败时，本事务必须回滚；仅返回胜出流水会造成重复入账或扣账。", "校验幂等参数可阻止同一业务号被复用于其他用户、金额或方向。"], "checks": ["用户启用、余额 100、CREDIT 金额 20、首次业务号：返回余额快照 120，数据库只有一条该业务流水。", "串行重复相同业务类型与业务号、用户、方向、金额：返回原流水，余额不再变化。", "复用业务键但改金额或用户：抛出 POINTS_IDEMPOTENCY_CONFLICT。", "DEBIT 金额大于余额：抛出 POINTS_INSUFFICIENT；CREDIT 将超过 Long.MAX_VALUE：抛出 POINTS_AMOUNT_INVALID。", "两个相同业务并发竞争且 claim 一方失败：失败方校验胜出流水并标记回滚，最终余额只变化一次。", "本题直接在私有方法上添加 @Transactional 不能替代公开入口的事务；参考答案依赖原调用链。"], "language": "java"}, {"id": "P02", "service": "points", "title": "补全账户原子更新与流水占位 SQL", "level": "进阶", "minutes": 30, "tags": ["MyBatis", "SQL", "余额安全", "行锁", "唯一键"], "purpose": "实现积分账户的幂等建账、余额充足扣减、防溢出入账，以及积分流水唯一业务占位。", "component": "PointsAccountMapper 与 PointsLedgerMapper 是 MyBatis 数据访问组件。账户 UPDATE 在 InnoDB 事务中对目标行加锁并在同条 SQL 中校验余额；该实现没有显式 lockById/SELECT FOR UPDATE。流水 INSERT IGNORE 配合唯一键和调用方回滚处理并发幂等。", "sources": [{"path": "points-service/src/main/java/com/dongqh/points/mapper/points/PointsAccountMapper.java", "symbol": "ensureAccount", "line": 19}, {"path": "points-service/src/main/java/com/dongqh/points/mapper/points/PointsAccountMapper.java", "symbol": "debitIfSufficient", "line": 26}, {"path": "points-service/src/main/java/com/dongqh/points/mapper/points/PointsAccountMapper.java", "symbol": "creditIfNoOverflow", "line": 34}, {"path": "points-service/src/main/java/com/dongqh/points/mapper/points/PointsLedgerMapper.java", "symbol": "claim", "line": 22}], "scope": "明确教学裁剪", "context": ["展示两个实际文件中的完整 Mapper 接口主体；PointsAccountMapper 与 PointsLedgerMapper 必须分别保存在同名文件中，本题不是一个可直接保存的双 public 接口文件。", "导入 BaseMapper：com.baomidou.mybatisplus.core.mapper.BaseMapper；导入 PointsAccount/PointsLedger：com.dongqh.luckyhub.points.entity。", "导入 @Insert、@Update、@Param、@Options：org.apache.ibatis.annotations；SQL 使用 Java 文本块。", "points_account 有 user_id、balance、version、created_at、updated_at 字段，user_id 是唯一键；数据库 updated_at 具备自动更新时间规则。", "points_ledger 有用户、业务类型/号、方向、金额、变更后余额、冲正关联、备注、创建时间字段；(business_type,business_id) 和 reversal_of_ledger_id 各有唯一键。", "调用方已保证 amount \u003e 0，使用 READ_COMMITTED 事务，并将 UPDATE 或 claim 的影响行数与 1 比较；本题不另加 Java 参数验证。"], "requirements": ["[P02-1] 给 ensureAccount 编写完整 @Insert：首次创建零余额零版本账户，重复 user_id 不重置余额。", "[P02-2] 给 debitIfSufficient 编写完整 @Update：只在余额足够时扣账，并递增版本。", "[P02-3] 给 creditIfNoOverflow 编写完整 @Update：避免 BIGINT 有符号上界溢出，并递增版本。", "[P02-4] 给 claim 编写完整 @Insert 与 @Options：INSERT IGNORE 填齐流水字段，使用 ledger 参数前缀，并回填生成的主键。"], "starter": "// 来自 PointsAccountMapper.java\npublic interface PointsAccountMapper extends BaseMapper\u003cPointsAccount\u003e {\n    // TODO [P02-1]：编写整个建账 SQL 注解，保留已有账户余额。\n\n    int ensureAccount(@Param(\"userId\") long userId);\n\n    // TODO [P02-2]：编写整个条件扣账 SQL 注解。\n\n    int debitIfSufficient(@Param(\"userId\") long userId, @Param(\"amount\") long amount);\n\n    // TODO [P02-3]：编写整个防溢出入账 SQL 注解。\n\n    int creditIfNoOverflow(@Param(\"userId\") long userId, @Param(\"amount\") long amount);\n}\n\n// 来自 PointsLedgerMapper.java\npublic interface PointsLedgerMapper extends BaseMapper\u003cPointsLedger\u003e {\n    // TODO [P02-4]：编写完整流水占位 SQL 与生成主键回填注解。\n\n    int claim(@Param(\"ledger\") PointsLedger ledger);\n}", "answer": "public interface PointsAccountMapper extends BaseMapper\u003cPointsAccount\u003e {\n\n    // [P02-1] 积分账户 Mapper：按 user_id 唯一键创建零余额账户，重复调用不重置余额。\n    @Insert(\"\"\"\n            INSERT INTO points_account (\n                user_id, balance, version, created_at, updated_at\n            ) VALUES (\n                #{userId}, 0, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3)\n            )\n            ON DUPLICATE KEY UPDATE user_id = #{userId}\n            \"\"\")\n    int ensureAccount(@Param(\"userId\") long userId);\n\n    // [P02-2] 积分账户 Mapper：把余额充足判断放进 UPDATE 条件，与扣账原子执行。\n    @Update(\"\"\"\n            UPDATE points_account\n            SET balance = balance - #{amount}, version = version + 1\n            WHERE user_id = #{userId} AND balance \u003e= #{amount}\n            \"\"\")\n    int debitIfSufficient(@Param(\"userId\") long userId, @Param(\"amount\") long amount);\n\n    // [P02-3] 积分账户 Mapper：使用 Long.MAX_VALUE 减金额的上界保护，原子入账并递增版本。\n    @Update(\"\"\"\n            UPDATE points_account\n            SET balance = balance + #{amount}, version = version + 1\n            WHERE user_id = #{userId}\n              AND balance \u003c= 9223372036854775807 - #{amount}\n            \"\"\")\n    int creditIfNoOverflow(@Param(\"userId\") long userId, @Param(\"amount\") long amount);\n}\n\npublic interface PointsLedgerMapper extends BaseMapper\u003cPointsLedger\u003e {\n\n    // [P02-4] 积分流水 Mapper：插入完整流水并用唯一键争抢业务占位，回填 ledger.id。\n    @Insert(\"\"\"\n            INSERT IGNORE INTO points_ledger (\n                user_id, business_type, business_id, direction, amount,\n                balance_after, reversal_of_ledger_id, remark, created_at\n            ) VALUES (\n                #{ledger.userId}, #{ledger.businessType}, #{ledger.businessId},\n                #{ledger.direction}, #{ledger.amount}, #{ledger.balanceAfter},\n                #{ledger.reversalOfLedgerId}, #{ledger.remark}, CURRENT_TIMESTAMP(3)\n            )\n            \"\"\")\n    @Options(useGeneratedKeys = true, keyProperty = \"ledger.id\")\n    int claim(@Param(\"ledger\") PointsLedger ledger);\n}", "explanation": ["SQL 条件更新把余额判断和修改合并为一次数据库操作，避免并发扣减造成负余额。", "balance \u003c= 9223372036854775807 - amount 在加法前判断上界，SQL 无需先产生可能溢出的余额。", "version 在每次余额更新时递增；本实现没有把预读版本作为 WHERE 条件，因此不能把它描述为基于旧版本比较的乐观锁。", "INSERT IGNORE 的返回值由调用方处理；重复业务键没有写入新流水时，调用方要校验既有记录并回滚此前余额变更。"], "checks": ["已存在 user_id 7、余额 200，重复 ensureAccount(7)：余额仍为 200；本方法返回值不用于断言首次创建。", "余额 100，debitIfSufficient(7,80) 返回 1，余额变为 20；再次扣 80 返回 0。", "余额 Long.MAX_VALUE-5，creditIfNoOverflow(7,6) 返回 0，余额不变。", "相同业务类型与业务号的第二次 claim 返回 0，数据库仍只有一条流水。", "首次 claim 插入成功时 ledger.id 被回填；不把 INSERT IGNORE 当作无需检查的成功写入。"], "language": "java"}, {"id": "P03", "service": "points", "title": "实现用户积分流水条件分页", "level": "基础", "minutes": 20, "tags": ["MyBatis Plus", "分页", "动态查询", "用户隔离"], "purpose": "按当前用户查询积分流水，支持业务号、业务类型与积分方向筛选，并返回分页记录和元数据。", "component": "PointsQueryServiceImpl 是只读积分查询服务。LambdaQueryWrapper 组合条件，MyBatis Plus 的 Page 承载分页请求与结果，PointsPageResponse 将分页数据提供给前端。", "sources": [{"path": "points-service/src/main/java/com/dongqh/points/service/points/impl/PointsQueryServiceImpl.java", "symbol": "pageLedgers", "line": 38}], "scope": "完整方法", "context": ["已有成员 PointsLedgerMapper ledgerMapper，以及本类 view(PointsLedger) 转换辅助方法。", "PointsLedgerQuery 来自 com.dongqh.luckyhub.points.dto，默认 page=1、size=20；Bean Validation 要求 page\u003e=1、size 在 1..100 内。", "PointsLedger 实体来自 com.dongqh.luckyhub.points.entity；PointsLedgerView、PointsPageResponse 来自 .vo。", "导入 LambdaQueryWrapper：com.baomidou.mybatisplus.core.conditions.query；Page：com.baomidou.mybatisplus.extension.plugins.pagination；StringUtils：org.springframework.util；List：java.util。", "userId 来自调用者的用户上下文；query 非 null 且参数校验已在控制器入口完成。该方法没有再次检查用户启用状态。"], "requirements": ["[P03-1] 规范化业务号：有文本时 trim，否则把筛选值设为 null。", "[P03-2] 建立查询条件，必须限制 userId；非空业务号、业务类型和方向才添加等值条件；按 createdAt 再按 id 倒序。", "[P03-3] 用 query 的 page 和 size 创建 Page，调用 Mapper 的 selectPage。", "[P03-4] 将记录转为视图，并把 total/current/size/pages 全部写入分页响应。"], "starter": "@Override\npublic PointsPageResponse\u003cPointsLedgerView\u003e pageLedgers(long userId, PointsLedgerQuery query) {\n    // TODO [P03-1]：规范化可选业务号。\n\n\n    // TODO [P03-2]：构造用户隔离、可选筛选与稳定排序。\n\n\n    // TODO [P03-3]：执行数据库分页。\n\n\n    // TODO [P03-4]：转换记录并返回完整分页元数据。\n\n}", "answer": "    @Override\n    public PointsPageResponse\u003cPointsLedgerView\u003e pageLedgers(long userId, PointsLedgerQuery query) {\n        // [P03-1] 把有内容的业务号去掉首尾空白，空白业务号不参与筛选。\n        String businessId = StringUtils.hasText(query.getBusinessId())\n                ? query.getBusinessId().trim() : null;\n        // [P03-2] 始终限制当前用户，按需添加业务号、业务类型与方向过滤，并稳定倒序。\n        LambdaQueryWrapper\u003cPointsLedger\u003e wrapper = new LambdaQueryWrapper\u003cPointsLedger\u003e()\n                .eq(PointsLedger::getUserId, userId)\n                .eq(businessId != null, PointsLedger::getBusinessId, businessId)\n                .eq(query.getBusinessType() != null,\n                        PointsLedger::getBusinessType, query.getBusinessType())\n                .eq(query.getDirection() != null,\n                        PointsLedger::getDirection, query.getDirection())\n                .orderByDesc(PointsLedger::getCreatedAt)\n                .orderByDesc(PointsLedger::getId);\n        // [P03-3] 使用请求页码和大小执行数据库分页，获取记录与总量元数据。\n        Page\u003cPointsLedger\u003e result = ledgerMapper.selectPage(\n                new Page\u003c\u003e(query.getPage(), query.getSize()), wrapper);\n        // [P03-4] 转换当前页记录，并把总条数、页码、页大小和总页数一并返回。\n        List\u003cPointsLedgerView\u003e records = result.getRecords().stream().map(this::view).toList();\n        return new PointsPageResponse\u003c\u003e(records, result.getTotal(), result.getCurrent(),\n                result.getSize(), result.getPages());\n    }", "explanation": ["用户条件始终生效，可选筛选条件不能替代用户隔离。", "业务号为空白时不添加业务号条件，避免把空串当作有效搜索词。", "创建时间相同时再按 id 排序，使分页结果顺序确定。", "total 与 pages 必须来自数据库分页结果，不能用当前页记录数代替总数。"], "checks": ["业务号输入 '  ORDER-7  '：查询使用 'ORDER-7'；输入空白文本：省略业务号条件。", "只给 businessType：仍按 userId 限制用户，且只筛该业务类型。", "两条流水 createdAt 相同：较大 id 排在前面。", "总计 43 条、page=2、size=20：返回 20 条及 total=43、current=2、size=20、pages=3。", "没有匹配流水：records 为空，并保留分页结果提供的元数据。"], "language": "java"}, {"id": "P05", "service": "points", "title": "补全积分服务的外部依赖与数据库配置", "level": "基础", "minutes": 15, "tags": ["YAML", "OpenFeign", "数据源", "Flyway"], "purpose": "配置积分服务调用商品和用户服务的地址，并用环境变量提供专属数据库连接和迁移开关。", "component": "OpenFeign 客户端连接外部服务；Spring datasource 创建本服务数据库连接；Flyway 在启用时执行本服务 resources/db/migration 下的迁移。它们分别承担跨服务调用、数据持久化和数据库结构演进。", "sources": [{"path": "points-service/src/main/resources/application.yml", "symbol": "spring.cloud.openfeign", "line": 13}, {"path": "points-service/src/main/resources/application.yml", "symbol": "spring.datasource", "line": 20}, {"path": "points-service/src/main/resources/application.yml", "symbol": "spring.flyway", "line": 24}], "scope": "配置节选", "context": ["这是 points-service/src/main/resources/application.yml 的三个实际配置节点；省略的 application 与 Nacos 配置已存在，本题保留 spring/cloud 的必要父级。", "OpenFeign 的 client.config 下使用实际服务名 item-service、user-service，url 采用 Spring ${变量:默认值} 语法。", "两个客户端的环境变量分别是 ITEM_SERVICE_BASE_URL、USER_SERVICE_BASE_URL；默认地址分别为 http://localhost:8081、http://localhost:8083。", "数据源环境变量分别是 POINTS_DATABASE_URL、POINTS_DATABASE_USERNAME、POINTS_DATABASE_PASSWORD，源码默认值均为空。", "迁移开关使用 POINTS_FLYWAY_ENABLED，默认 false。节选本身不是可直接替代整个 application.yml 的完整文件。"], "requirements": ["[P05-1] 在 spring.cloud 下写完整 openfeign.client.config 块，配置两个真实服务名及其环境变量和默认 URL。", "[P05-2] 在 spring 下写完整 datasource 块，读取积分服务数据库 URL、用户名和密码，均保留空默认值。", "[P05-3] 在 spring 下写完整 flyway 块，用环境变量控制 enabled，默认 false。"], "starter": "spring:\n  cloud:\n    # TODO [P05-1]：补完整 OpenFeign 客户端配置块。\n\n\n  # TODO [P05-2]：补完整 datasource 配置块。\n\n\n  # TODO [P05-3]：补完整 flyway 配置块。\n", "answer": "spring:\r\n  cloud:\r\n    # [P05-1] 为积分服务依赖的商品和用户服务配置 Feign 直连地址，支持环境变量覆盖。\r\n    openfeign:\r\n      client:\r\n        config:\r\n          item-service:\r\n            url: ${ITEM_SERVICE_BASE_URL:http://localhost:8081}\r\n          user-service:\r\n            url: ${USER_SERVICE_BASE_URL:http://localhost:8083}\r\n  # [P05-2] 将积分服务数据库地址与凭据交给部署环境；未配置时默认空字符串。\r\n  datasource:\r\n    url: ${POINTS_DATABASE_URL:}\r\n    username: ${POINTS_DATABASE_USERNAME:}\r\n    password: ${POINTS_DATABASE_PASSWORD:}\r\n  # [P05-3] 通过环境变量控制积分服务数据库迁移，默认关闭。\r\n  flyway:\r\n    enabled: ${POINTS_FLYWAY_ENABLED:false}", "explanation": ["独立数据库变量使积分账户和流水使用积分服务的数据源。", "环境变量默认 URL 提供本地调用地址；部署环境可覆盖为对应服务地址。", "冒号后没有文本是空默认值，表示数据库参数必须由实际环境准备。", "迁移默认关闭，因此仅设置数据库连接并不代表新数据库表会自动创建。"], "checks": ["未设置两个外部服务变量：使用题目给定的 8081、8083 本地默认地址。", "设置 ITEM_SERVICE_BASE_URL：仅商品客户端 URL 被对应值覆盖。", "未设置积分数据库变量：三个 datasource 参数解析为空字符串，不能据此断言服务可成功启动。", "POINTS_FLYWAY_ENABLED=true：启用迁移；未设置时为 false。", "缩进正确：openfeign 属于 spring.cloud，datasource 和 flyway 直接属于 spring。"], "language": "yaml"}, {"id": "C01", "service": "coupon", "title": "创建带范围和有效期的优惠券模板", "level": "基础", "minutes": 25, "tags": ["优惠券模板", "创建", "领域校验", "异常转换"], "purpose": "把已提交的优惠券模板配置保存为启用模板，包含优惠金额、适用商品范围、有效期、发券上限及会员叠加策略。", "component": "CouponServiceImpl 负责优惠券模板与用户券生命周期。createTemplate 是现有模板创建用例，CouponTemplateMapper 持久化模板，领域校验负责阻止互相矛盾的券配置。本题对应创建功能，源服务未提供模板修改或删除实现。", "sources": [{"path": "coupon-service/src/main/java/com/dongqh/coupon/service/coupon/impl/CouponServiceImpl.java", "symbol": "createTemplate", "line": 61}], "scope": "完整方法", "context": ["所在包为 com.dongqh.luckyhub.coupon.service.impl；已有成员 CouponTemplateMapper templates 和 CouponCatalogPort catalog。", "CreateCouponTemplateCommand 来自 com.dongqh.luckyhub.coupon.dto；控制器已执行 @Valid，保证必填字段、正优惠金额和领券上限等基本约束。", "已有 validate(command)：要求 validUntil\u003evalidFrom；NO_THRESHOLD 的 thresholdCent=0，THRESHOLD 的 thresholdCent\u003e0；商城范围字段互斥，ITEM 范围还会查询商品是否可用。", "validate 允许 scopeType=null 的历史兼容模板；本题不新增源码没有的强制范围校验。", "已有 normalizeCategory(String)：null/空白返回 null，否则 trim；品牌字段同样调用此方法。", "CouponTemplate 来自 .entity，CouponTemplateView 来自 .vo；已有 view(template) 和 error(CouponErrorCode) 辅助方法。", "导入 DuplicateKeyException：org.springframework.dao；@Transactional：org.springframework.transaction.annotation；CouponErrorCode 来自 .enums。", "templates.insert 会回填主键；数据库 template_code 有唯一约束。"], "requirements": ["[C01-1] 首先调用已有 validate 完成跨字段与商品范围校验。", "[C01-2] 创建模板，trim 编码与名称，设置券类型、门槛金额和优惠金额。", "[C01-3] 设置 applicableProductId、scopeType、hmallItemId、分类和品牌，以及起止时间；分类与品牌调用 normalizeCategory。", "[C01-4] 设置 perUserLimit、stackableWithMembership，并将 status 设为 1。", "[C01-5] 插入模板，捕获 DuplicateKeyException 后抛出 TEMPLATE_DUPLICATE。", "[C01-6] 使用已有 view 返回创建后的模板视图。"], "starter": "@Override\n@Transactional\npublic CouponTemplateView createTemplate(CreateCouponTemplateCommand command) {\n    // TODO [C01-1]：调用已有领域校验。\n\n\n    // TODO [C01-2]：构造模板并设置基础优惠规则。\n\n\n    // TODO [C01-3]：设置全部适用范围和有效期字段。\n\n\n    // TODO [C01-4]：设置领券上限、会员策略和启用状态。\n\n\n    // TODO [C01-5]：持久化并转换模板重复异常。\n\n\n    // TODO [C01-6]：返回模板视图。\n\n}", "answer": "    @Override\n    @Transactional\n    public CouponTemplateView createTemplate(CreateCouponTemplateCommand command) {\n        // [C01-1] 调用已有领域校验，验证有效期、券类型和适用范围。\n        validate(command);\n        // [C01-2] 创建模板，规范化编码和名称，并设置券类型、门槛与优惠金额。\n        CouponTemplate template = new CouponTemplate();\n        template.setTemplateCode(command.templateCode().trim());\n        template.setTemplateName(command.templateName().trim());\n        template.setCouponType(command.couponType());\n        template.setThresholdCent(command.thresholdCent());\n        template.setDiscountCent(command.discountCent());\n        // [C01-3] 设置兼容商品字段、商城适用范围、品牌分类与有效期。\n        template.setApplicableProductId(command.applicableProductId());\n        template.setScopeType(command.scopeType());\n        template.setHmallItemId(command.hmallItemId());\n        template.setHmallCategory(normalizeCategory(command.hmallCategory()));\n        template.setHmallBrand(normalizeCategory(command.hmallBrand()));\n        template.setValidFrom(command.validFrom());\n        template.setValidUntil(command.validUntil());\n        // [C01-4] 设置每人领券上限、会员叠加策略，并启用模板。\n        template.setPerUserLimit(command.perUserLimit());\n        template.setStackableWithMembership(command.stackableWithMembership());\n        template.setStatus(1);\n        // [C01-5] 插入数据库，将模板唯一键重复异常转换为模板重复领域错误。\n        try {\n            templates.insert(template);\n        } catch (DuplicateKeyException exception) {\n            throw error(CouponErrorCode.TEMPLATE_DUPLICATE);\n        }\n        // [C01-6] 使用已回填主键的实体生成模板视图。\n        return view(template);\n    }", "explanation": ["基础 Bean Validation 不能比较两个时间，也不能判断范围字段是否互斥，因此首先复用领域 validate。", "模板编码与名称在保存前去除首尾空白，分类和品牌空白值统一为 null。", "将数据库唯一键错误转换为 TEMPLATE_DUPLICATE，使业务调用者得到可识别的领域结果。", "本题学习模板创建的完整方法，查询用户券、订单预占与核销属于后续用例。"], "checks": ["编码和名称含首尾空白：数据库保存 trim 后文本；空白分类或品牌保存 null。", "结束时间不晚于开始时间：validate 抛出 COUPON_NOT_APPLICABLE，模板不会插入。", "NO_THRESHOLD 但门槛不是 0：校验失败；ITEM 范围关联商品不可用于奖励：校验失败。", "重复 templateCode：转换为 TEMPLATE_DUPLICATE。", "成功创建：status=1，返回视图含插入后回填的 id 和全部优惠规则。"], "language": "java"}, {"id": "C02", "service": "coupon", "title": "实现幂等发券与每人领券限额", "level": "综合", "minutes": 35, "tags": ["发券", "幂等", "悲观锁", "事务", "限额"], "purpose": "按业务号为用户发放一张优惠券，重复业务返回已有用户券，首次发放受用户状态、模板启用状态和每人领券上限约束。", "component": "CouponServiceImpl.issue 是发券领域用例；CouponTemplateMapper.lockById 通过 SELECT FOR UPDATE 锁模板行，避免同一模板发券并发绕过累计限额。用户券和 CouponIssueRecord 必须在同一事务内持久化。", "sources": [{"path": "coupon-service/src/main/java/com/dongqh/coupon/service/coupon/impl/CouponServiceImpl.java", "symbol": "issue", "line": 89}], "scope": "完整方法", "context": ["已有成员：CouponTemplateMapper templates、UserCouponMapper coupons、CouponIssueRecordMapper issues、CouponUserEligibilityPort users。", "IssueCouponCommand 来自 com.dongqh.luckyhub.coupon.dto，包含 businessNo、couponNo、templateId、userId；入口已校验业务号/券号非空、ID 为正。", "CouponTemplate、UserCoupon、CouponIssueRecord 来自 .entity；UserCouponView 来自 .vo；UserCouponStatus 和 CouponErrorCode 来自 .enums。", "导入 LambdaQueryWrapper：com.baomidou.mybatisplus.core.conditions.query；DuplicateKeyException：org.springframework.dao；Isolation 与 Transactional：org.springframework.transaction.annotation。", "已有 existingIssue(existing,command)：检查发券记录中的 templateId/userId，以及实际用户券 couponNo 与本次请求一致，失败抛 COUPON_IDEMPOTENCY_CONFLICT，成功返回原视图。", "已有 view(coupon,template) 与 error(CouponErrorCode)；templates.lockById 的实际 SQL 位于 coupon-service/src/main/java/com/dongqh/luckyhub/coupon/mapper/CouponTemplateMapper.java。", "数据库 user_coupon.coupon_no 和 coupon_issue_record.business_no 有唯一约束；coupons.insert 会回填用户券 id。", "本方法仅在事务开始的查询中复用既有业务记录；同时首次到达的竞争请求可能在后续重复键插入时抛领域冲突。参考答案不额外增加并发重查。"], "requirements": ["[C02-1] trim 业务号，按业务号查询发券记录；已有记录调用 existingIssue 返回。", "[C02-2] 悲观锁定模板，检查模板存在且 status=1，再检查用户可用。", "[C02-3] 按 userId/templateId 统计发券记录，计数达到 perUserLimit 时抛 ISSUE_LIMIT。", "[C02-4] 构造用户券：规范化券号、设置模板和用户、AVAILABLE 状态、模板有效期、version=0。", "[C02-5] 构造发券记录；先插入用户券，再关联其主键并插入记录；重复键异常转换为 COUPON_IDEMPOTENCY_CONFLICT。", "[C02-6] 调用已有 view 返回用户券与模板合成的视图。"], "starter": "@Override\n@Transactional(isolation = Isolation.READ_COMMITTED)\npublic UserCouponView issue(IssueCouponCommand command) {\n    // TODO [C02-1]：查询并处理已有业务发券记录。\n\n\n    // TODO [C02-2]：锁模板并检查模板与用户。\n\n\n    // TODO [C02-3]：统计累计领取数量并执行上限检查。\n\n\n    // TODO [C02-4]：构造完整用户券。\n\n\n    // TODO [C02-5]：构造发券记录并在事务内插入，处理重复键。\n\n\n    // TODO [C02-6]：返回用户券视图。\n\n}", "answer": "    @Override\n    @Transactional(isolation = Isolation.READ_COMMITTED)\n    public UserCouponView issue(IssueCouponCommand command) {\n        // [C02-1] 规范化业务号并查发券记录；存在时复用已有结果并校验请求一致性。\n        String businessNo = command.businessNo().trim();\n        CouponIssueRecord existing = issues.selectOne(new LambdaQueryWrapper\u003cCouponIssueRecord\u003e()\n                .eq(CouponIssueRecord::getBusinessNo, businessNo));\n        if (existing != null) {\n            return existingIssue(existing, command);\n        }\n        // [C02-2] 锁定模板行，确认模板启用与用户可用，为同模板发券限额判断串行化。\n        CouponTemplate template = templates.lockById(command.templateId());\n        if (template == null || template.getStatus() != 1) {\n            throw error(CouponErrorCode.TEMPLATE_NOT_FOUND);\n        }\n        if (!users.isEnabled(command.userId())) {\n            throw error(CouponErrorCode.COUPON_UNAVAILABLE);\n        }\n        // [C02-3] 按用户和模板统计累计发券记录，达到每人上限时拒绝继续发券。\n        long count = issues.selectCount(new LambdaQueryWrapper\u003cCouponIssueRecord\u003e()\n                .eq(CouponIssueRecord::getUserId, command.userId())\n                .eq(CouponIssueRecord::getTemplateId, command.templateId()));\n        if (count \u003e= template.getPerUserLimit()) {\n            throw error(CouponErrorCode.ISSUE_LIMIT);\n        }\n        // [C02-4] 构造用户券，设置券号、归属、模板有效期、可用状态与初始版本。\n        UserCoupon coupon = new UserCoupon();\n        coupon.setCouponNo(command.couponNo().trim());\n        coupon.setTemplateId(template.getId());\n        coupon.setUserId(command.userId());\n        coupon.setStatus(UserCouponStatus.AVAILABLE);\n        coupon.setValidFrom(template.getValidFrom());\n        coupon.setValidUntil(template.getValidUntil());\n        coupon.setVersion(0);\n        // [C02-5] 构造业务发券记录，在同一事务内插入用户券和关联记录，并转换重复键错误。\n        CouponIssueRecord issue = new CouponIssueRecord();\n        issue.setBusinessNo(businessNo);\n        issue.setTemplateId(template.getId());\n        issue.setUserId(command.userId());\n        try {\n            coupons.insert(coupon);\n            issue.setUserCouponId(coupon.getId());\n            issues.insert(issue);\n        } catch (DuplicateKeyException exception) {\n            throw error(CouponErrorCode.COUPON_IDEMPOTENCY_CONFLICT);\n        }\n        // [C02-6] 将本次用户券与模板规则转换为完整返回视图。\n        return view(coupon, template);\n    }", "explanation": ["发券业务号对应一张确定的用户券；复用业务号时必须校验用户、模板和券号。", "模板行锁使同一模板的计数与后续插入在事务内串行执行，避免不同业务号同时超过每人限额。", "限额统计的是累计发券记录，已使用的用户券仍占累计领取额度。", "用户券插入后才有 id，发券记录必须使用回填 id 关联；失败抛异常让事务回滚。"], "checks": ["首次业务号、用户启用、模板启用且未达上限：新增一张 AVAILABLE 用户券及对应发券记录。", "再次串行调用完全相同业务号与参数：返回原用户券，不增加数量。", "同一业务号改模板、用户或券号：existingIssue 抛 COUPON_IDEMPOTENCY_CONFLICT。", "模板不存在/停用：TEMPLATE_NOT_FOUND；用户停用：COUPON_UNAVAILABLE。", "累计发券数等于 perUserLimit：抛 ISSUE_LIMIT，即使之前的券已经使用。", "并发首次重复请求产生 DuplicateKeyException：转换为 COUPON_IDEMPOTENCY_CONFLICT，并回滚该事务中插入的数据。"], "language": "java"}, {"id": "C03", "service": "coupon", "title": "为订单预占优惠券并处理并发竞争", "level": "综合", "minutes": 30, "tags": ["订单预占", "状态机", "并发", "购物篮校验"], "purpose": "为当前用户的订单锁定可用优惠券，根据实际购物篮和会员权益生成折扣快照，并使同一订单重复预占保持幂等。", "component": "CouponCheckoutServiceImpl 是结算优惠券领域服务。reserve 先加载真实商品与会员权益计算折扣，再通过 UserCouponMapper.lock 进行 AVAILABLE→LOCKED 的条件更新，记录绑定订单号。", "sources": [{"path": "coupon-service/src/main/java/com/dongqh/coupon/service/coupon/impl/CouponCheckoutServiceImpl.java", "symbol": "reserve", "line": 85}], "scope": "完整方法", "context": ["已有成员 CouponTemplateMapper templates、UserCouponMapper coupons；商品与会员成员分别为 CouponCatalogPort catalog、CouponMembershipBenefitPort memberships。", "ReserveCouponCommand 来自 com.dongqh.luckyhub.coupon.dto，提供 couponId、orderNo 和 items；入口已完成参数校验。", "已有 loadBasket(userId,items)：查询真实商品价格、库存与状态，并获取有效会员折扣；返回本类私有 Basket，不能直接信任前端金额。", "已有 calculateDiscount(template,basket)：检查模板启用、有效期、适用范围、门槛与会员叠加策略；不适用返回 null，成功优惠额不超过适用商品金额。", "已有 snapshot(coupon,template,discount) 与 error(CouponErrorCode)；CouponLockSnapshot 来自 .model，UserCoupon/CouponTemplate 来自 .entity。", "UserCouponStatus、CouponErrorCode 来自 .enums，@Transactional 来自 org.springframework.transaction.annotation。", "coupons.lock 的 SQL 同时要求券归属当前用户、status=AVAILABLE、券有效期覆盖当前数据库时间，并设置 locked_order_no、递增 version。", "同订单幂等分支位于购物篮与优惠计算之后，因此重放仍会重算适用性；本方法不是完整的下单、支付或订单补偿实现。"], "requirements": ["[C03-1] 查询用户券并校验 userId；不存在或归属不符时抛 COUPON_NOT_FOUND。", "[C03-2] 查询模板，调用 loadBasket 和 calculateDiscount；优惠额为 null 时抛 COUPON_NOT_APPLICABLE。", "[C03-3] 已被同一订单锁定时返回快照；否则仅 AVAILABLE 状态能继续。", "[C03-4] 调用 lock 原子预占；失败时重读，若另一请求已替同一订单锁定则返回其快照，否则抛 COUPON_STATE_CONFLICT。", "[C03-5] 原子预占成功后生成并返回折扣快照。"], "starter": "@Override\n@Transactional\npublic CouponLockSnapshot reserve(long userId, ReserveCouponCommand command) {\n    // TODO [C03-1]：读取用户券并校验归属。\n\n\n    // TODO [C03-2]：加载模板与购物篮，计算适用优惠。\n\n\n    // TODO [C03-3]：处理同订单重放和不允许预占的状态。\n\n\n    // TODO [C03-4]：尝试原子预占，处理并发更新失败。\n\n\n    // TODO [C03-5]：返回预占成功的折扣快照。\n\n}", "answer": "    @Override\n    @Transactional\n    public CouponLockSnapshot reserve(long userId, ReserveCouponCommand command) {\n        // [C03-1] 查询用户券并核对归属，其他用户的券不可预占。\n        UserCoupon coupon = coupons.selectById(command.couponId());\n        if (coupon == null || !Long.valueOf(userId).equals(coupon.getUserId())) {\n            throw error(CouponErrorCode.COUPON_NOT_FOUND);\n        }\n        // [C03-2] 加载模板与真实购物篮，计算适用优惠额，不适用时拒绝。\n        CouponTemplate template = templates.selectById(coupon.getTemplateId());\n        Basket basket = loadBasket(userId, command.items());\n        Long discount = calculateDiscount(template, basket);\n        if (discount == null) {\n            throw error(CouponErrorCode.COUPON_NOT_APPLICABLE);\n        }\n        // [C03-3] 同一订单重复预占直接返回；其他状态必须是 AVAILABLE。\n        if (coupon.getStatus() == UserCouponStatus.LOCKED\n                \u0026\u0026 command.orderNo().equals(coupon.getLockedOrderNo())) {\n            return snapshot(coupon, template, discount);\n        }\n        if (coupon.getStatus() != UserCouponStatus.AVAILABLE) {\n            throw error(CouponErrorCode.COUPON_UNAVAILABLE);\n        }\n        // [C03-4] 原子绑定订单并预占；更新失败后重读，识别同订单胜出结果或抛状态冲突。\n        if (coupons.lock(coupon.getId(), userId, command.orderNo()) != 1) {\n            UserCoupon winner = coupons.selectById(coupon.getId());\n            if (winner != null \u0026\u0026 winner.getStatus() == UserCouponStatus.LOCKED\n                    \u0026\u0026 command.orderNo().equals(winner.getLockedOrderNo())) {\n                return snapshot(winner, template, discount);\n            }\n            throw error(CouponErrorCode.COUPON_STATE_CONFLICT);\n        }\n        // [C03-5] 原子预占成功后返回本次优惠券折扣快照。\n        return snapshot(coupon, template, discount);\n    }", "explanation": ["归属校验必须先于优惠计算，避免用户操作他人的券。", "预占使用数据库条件更新，而不是读取后无条件写 LOCKED，以保证一张券不会同时绑定多个订单。", "条件更新返回 0 不一定是失败，也可能是同订单的另一请求刚刚成功，因此需要重读并识别胜者。", "返回快照是该订单采用的优惠结果；并发失败分支必须返回重读的胜出用户券对象。"], "checks": ["券归属其他用户或不存在：抛 COUPON_NOT_FOUND。", "购物篮不满足券范围或门槛：抛 COUPON_NOT_APPLICABLE。", "AVAILABLE 且有效期内的券：lock 成功，状态变为 LOCKED，绑定本订单并返回快照。", "同一订单重复请求、优惠仍适用：返回快照；被另一订单锁定：抛 COUPON_UNAVAILABLE。", "lock 返回 0，但重读发现同订单已锁定：作为幂等成功返回；其他情况：COUPON_STATE_CONFLICT。", "同订单重放时模板已经失效：优惠计算先失败，参考答案会拒绝此次重放，这与源码顺序一致。"], "language": "java"}, {"id": "C04", "service": "coupon", "title": "实现支付确认核销与取消释放", "level": "进阶", "minutes": 20, "tags": ["优惠券核销", "释放", "幂等", "状态机"], "purpose": "完成两种订单后续操作：支付确认时把本订单预占券核销，取消订单时把本订单预占券恢复可用，并处理已完成状态的重复调用。", "component": "CouponCheckoutServiceImpl.use/release 是优惠券订单状态推进接口。ownedCoupon 负责归属校验，UserCouponMapper 的条件 UPDATE 限制状态和订单号；每个公开方法各自在事务内执行。", "sources": [{"path": "coupon-service/src/main/java/com/dongqh/coupon/service/coupon/impl/CouponCheckoutServiceImpl.java", "symbol": "use", "line": 116}, {"path": "coupon-service/src/main/java/com/dongqh/coupon/service/coupon/impl/CouponCheckoutServiceImpl.java", "symbol": "release", "line": 128}], "scope": "完整方法", "context": ["同一类中的两个完整公开方法；它们分别接受当前 userId、couponId 与 orderNo。", "已有 ownedCoupon(userId,couponId)：查询用户券并比较归属，不存在或属于其他用户时抛 COUPON_NOT_FOUND。", "已有成员 UserCouponMapper coupons，以及 error(CouponErrorCode)；UserCoupon 来自 com.dongqh.luckyhub.coupon.entity，两个枚举来自 .enums。", "UserCouponMapper.use 只更新 status=LOCKED 且 locked_order_no 匹配的券，将 status 改为 USED、设置 used_order_no 并递增 version。", "UserCouponMapper.release 只更新 status=LOCKED 且 locked_order_no 匹配的券，将 status 改为 AVAILABLE、清空 locked_order_no 并递增 version。", "@Transactional 来自 org.springframework.transaction.annotation；本题保留源码对 AVAILABLE 券直接释放成功的行为，不另外核对历史订单。", "预占见 C03；自动超时释放由调度组件处理，不在这两个方法内。"], "requirements": ["[C04-1] use 先调用 ownedCoupon；已为 USED 且 usedOrderNo 等于本订单时直接返回。", "[C04-2] use 调用 Mapper 的条件核销，影响行数不是 1 时抛 COUPON_STATE_CONFLICT。", "[C04-3] release 先调用 ownedCoupon；已经 AVAILABLE 时直接返回。", "[C04-4] release 调用 Mapper 的条件释放，影响行数不是 1 时抛 COUPON_STATE_CONFLICT。"], "starter": "@Override\n@Transactional\npublic void use(long userId, long couponId, String orderNo) {\n    // TODO [C04-1]：检查券归属并处理同订单已核销重放。\n\n\n    // TODO [C04-2]：执行条件核销，处理状态或订单冲突。\n\n}\n\n@Override\n@Transactional\npublic void release(long userId, long couponId, String orderNo) {\n    // TODO [C04-3]：检查券归属并处理已可用状态。\n\n\n    // TODO [C04-4]：执行条件释放，处理状态或订单冲突。\n\n}", "answer": "    @Override\n    @Transactional\n    public void use(long userId, long couponId, String orderNo) {\n        // [C04-1] 确认用户券归属；同一订单已核销的重复请求直接返回。\n        UserCoupon coupon = ownedCoupon(userId, couponId);\n        if (coupon.getStatus() == UserCouponStatus.USED \u0026\u0026 orderNo.equals(coupon.getUsedOrderNo())) {\n            return;\n        }\n        // [C04-2] 要求 LOCKED 且绑定本订单才原子改为 USED；否则抛状态冲突。\n        if (coupons.use(couponId, orderNo) != 1) {\n            throw error(CouponErrorCode.COUPON_STATE_CONFLICT);\n        }\n    }\n\n    @Override\n    @Transactional\n    public void release(long userId, long couponId, String orderNo) {\n        // [C04-3] 确认用户券归属；已是 AVAILABLE 的释放请求直接返回。\n        UserCoupon coupon = ownedCoupon(userId, couponId);\n        if (coupon.getStatus() == UserCouponStatus.AVAILABLE) {\n            return;\n        }\n        // [C04-4] 要求 LOCKED 且绑定本订单才恢复 AVAILABLE，并清除锁定订单号。\n        if (coupons.release(couponId, orderNo) != 1) {\n            throw error(CouponErrorCode.COUPON_STATE_CONFLICT);\n        }\n    }", "explanation": ["核销幂等必须同时匹配 USED 状态和 usedOrderNo，其他订单不能把已核销券视为自己的成功结果。", "条件 SQL 限制 locked_order_no，让只有预占该券的订单能够推进状态。", "释放的已完成状态是 AVAILABLE；源码在此分支直接返回，不检查传入订单号。", "两个方法都验证用户归属，不能因为是订单后续操作就跳过所有权检查。"], "checks": ["本用户、LOCKED、绑定订单 A：use(A) 改为 USED；再次 use(A) 直接返回。", "已被订单 A 核销，调用 use(B)：条件更新失败，抛 COUPON_STATE_CONFLICT。", "本用户、LOCKED、绑定订单 A：release(A) 恢复 AVAILABLE 并清空锁定订单号。", "已经 AVAILABLE：重复 release 直接返回，即使传入另一个订单号也如此。", "LOCKED 但绑定订单 A，调用 release(B)：抛 COUPON_STATE_CONFLICT。", "券属于其他用户：两个方法均抛 COUPON_NOT_FOUND；USED 的券不能通过 release 恢复可用。"], "language": "java"}, {"id": "C05", "service": "coupon", "title": "声明支付成功核销的 RabbitMQ 消息拓扑", "level": "进阶", "minutes": 25, "tags": ["RabbitMQ", "Spring 配置", "支付事件", "死信队列"], "purpose": "为优惠券服务声明支付成功事件的消费路径和死信路径，并注册 JSON 消息转换器，由消息开关控制是否启用。", "component": "CouponMessagingConfiguration 是 Spring AMQP 配置类。pay.direct/pay.success 将支付成功事件路由到优惠券核销队列；pay.dlx 将最终被拒绝且不重入队的消息路由到死信队列，供失败处理。消费者 PaySuccessCouponListener 根据事件调用结算服务核销优惠券。", "sources": [{"path": "coupon-service/src/main/java/com/dongqh/coupon/config/CouponMessagingConfiguration.java", "symbol": "CouponMessagingConfiguration 注解与类主体", "line": 15}, {"path": "coupon-service/src/main/java/com/dongqh/coupon/config/CouponMessagingConfiguration.java", "symbol": "couponRabbitMessageConverter", "line": 20}, {"path": "coupon-service/src/main/java/com/dongqh/coupon/config/CouponMessagingConfiguration.java", "symbol": "couponPaySuccessDeclarables", "line": 25}, {"path": "coupon-service/src/main/java/com/dongqh/coupon/messaging/CouponMessagingTopology.java", "symbol": "CouponMessagingTopology", "line": 3}], "scope": "配置节选", "context": ["本题是 CouponMessagingConfiguration 的完整类主体与类注解，省略 package 和 import；实际包为 com.dongqh.couponservice.config。", "CouponMessagingTopology 来自 com.dongqh.couponservice.messaging，与领域类的 com.dongqh.luckyhub.coupon 包不同。", "现有常量：EXCHANGE='pay.direct'、ROUTING_KEY='pay.success'、QUEUE='marketing.pay.coupon-use.queue'、DEAD_LETTER_EXCHANGE='pay.dlx'、DEAD_LETTER_QUEUE='marketing.pay.coupon-use.dlq'。", "导入 BindingBuilder、Declarables、DirectExchange、Queue、QueueBuilder：org.springframework.amqp.core；MessageConverter 与 JacksonJsonMessageConverter：org.springframework.amqp.support.converter。", "导入 ConditionalOnProperty：org.springframework.boot.autoconfigure.condition；Bean 与 Configuration：org.springframework.context.annotation。", "luckyhub.messaging.enabled 在 application.yml 中使用 COUPON_MESSAGING_ENABLED 环境变量，默认 false；消费者类也使用同一个开关。", "DirectExchange 构造函数后两项分别是 durable 与 autoDelete；QueueBuilder.durable 创建持久化队列。", "应用的 RabbitMQ listener.simple 配置了自动确认、default-requeue-rejected=false 与重试；此题只声明拓扑和转换器，不实现重试代码或消费者。"], "requirements": ["[C05-1] 添加配置类注解，关闭代理 Bean 方法；仅在 luckyhub.messaging.enabled=true 时生效。", "[C05-2] 通过 @Bean 注册 JacksonJsonMessageConverter。", "[C05-3] 用拓扑常量创建两个 DirectExchange，均为 durable=true、autoDelete=false。", "[C05-4] 创建持久化主队列，设置死信交换机和死信 routing key；再创建持久化死信队列。", "[C05-5] 返回 Declarables，包含交换机、队列，以及主队列/主交换机和死信队列/死信交换机各自使用 pay.success 的绑定。"], "starter": "// TODO [C05-1]：补配置类注解与消息启用条件。\n\npublic class CouponMessagingConfiguration {\n\n    // TODO [C05-2]：添加 Bean 注解，并在方法内返回 JSON 转换器。\n\n    public MessageConverter couponRabbitMessageConverter() {\n\n    }\n\n    @Bean\n    public Declarables couponPaySuccessDeclarables() {\n        // TODO [C05-3]：声明支付主交换机和死信交换机。\n\n\n        // TODO [C05-4]：声明主队列的死信配置与死信队列。\n\n\n        // TODO [C05-5]：把全部声明和两条绑定放进 Declarables 返回。\n\n    }\n}", "answer": "// [C05-1] 声明 Spring 配置类，仅在优惠券消息开关明确为 true 时启用。\n@Configuration(proxyBeanMethods = false)\n@ConditionalOnProperty(prefix = \"luckyhub.messaging\", name = \"enabled\", havingValue = \"true\")\npublic class CouponMessagingConfiguration {\n\n    // [C05-2] 注册 JSON 消息转换器，把支付成功消息转换为 Java 事件对象。\n    @Bean\n    public MessageConverter couponRabbitMessageConverter() {\n        return new JacksonJsonMessageConverter();\n    }\n\n    @Bean\n    public Declarables couponPaySuccessDeclarables() {\n        // [C05-3] 声明持久化、不自动删除的支付主交换机与死信交换机。\n        DirectExchange exchange = new DirectExchange(CouponMessagingTopology.EXCHANGE, true, false);\n        DirectExchange deadLetterExchange = new DirectExchange(\n                CouponMessagingTopology.DEAD_LETTER_EXCHANGE, true, false);\n        // [C05-4] 声明消费队列并设置死信出口，再声明持久化死信队列。\n        Queue queue = QueueBuilder.durable(CouponMessagingTopology.QUEUE)\n                .deadLetterExchange(CouponMessagingTopology.DEAD_LETTER_EXCHANGE)\n                .deadLetterRoutingKey(CouponMessagingTopology.ROUTING_KEY)\n                .build();\n        Queue deadLetterQueue = QueueBuilder.durable(CouponMessagingTopology.DEAD_LETTER_QUEUE).build();\n\n        // [C05-5] 将两个交换机、两个队列及各自路由绑定统一交给 Spring AMQP 声明。\n        return new Declarables(\n                exchange,\n                deadLetterExchange,\n                queue,\n                deadLetterQueue,\n                BindingBuilder.bind(queue).to(exchange).with(CouponMessagingTopology.ROUTING_KEY),\n                BindingBuilder.bind(deadLetterQueue).to(deadLetterExchange)\n                        .with(CouponMessagingTopology.ROUTING_KEY));\n    }\n}", "explanation": ["队列不是直接订阅路由键；需要交换机、队列和 Binding 同时存在，事件才能进入消费队列。", "主队列的死信出口必须与死信交换机上的绑定键一致，否则失败消息不会到达预期死信队列。", "durable 与 autoDelete 是不同属性；持久化声明仍需与 RabbitMQ 服务器已有同名对象属性一致。", "条件开关使本地未配置消息服务时可关闭消息基础设施；拓扑声明不等于已经启动或验证 RabbitMQ。", "这里使用源码中的 JacksonJsonMessageConverter 类名，不能随意换成其他版本文档中的相似类型。"], "checks": ["luckyhub.messaging.enabled=false 或缺失：该配置类不启用；显式 true：注册转换器与 Declarables。", "发布至 pay.direct，routing key=pay.success：匹配 marketing.pay.coupon-use.queue。", "主队列消息最终拒绝且不重入队：死信经 pay.dlx 和 pay.success 路由至 marketing.pay.coupon-use.dlq。", "Declarables 包含 2 个交换机、2 个队列、2 个绑定。", "消费者与本题拓扑使用同一个队列常量；队列名保留实际源码中的 marketing 前缀。"], "language": "java"}, {"id": "M01", "service": "membership", "title": "按奖励业务号幂等发放会员奖励", "level": "进阶", "minutes": 25, "tags": ["会员奖励", "幂等", "事务", "MyBatis-Plus"], "purpose": "抽奖奖励流程请求发放多份会员奖励时，校验用户和会员产品，为每份奖励生成稳定业务号，跳过已经成功发放的同一份奖励。", "component": "MembershipRewardGrantService 是会员奖励入账组件；本方法负责入口校验和逐份幂等，grantOne 负责会员期限更新及发放流水落库。", "sources": [{"path": "membership-service/src/main/java/com/dongqh/membership/service/membership/MembershipRewardGrantService.java", "symbol": "grant", "line": 41}, {"path": "membership-service/src/main/java/com/dongqh/membership/service/membership/MembershipRewardGrantService.java", "symbol": "grantOne", "line": 110}, {"path": "membership-service/src/main/java/com/dongqh/membership/mapper/membership/MembershipGrantRecordMapper.java", "symbol": "selectByBusinessNoForUpdate", "line": 11}], "scope": "完整 grant 方法及事务注解，原文件第 40—75 行；只增加中文步骤注释。grantOne 与 Mapper 已存在，不需要重写整套会员期限逻辑。", "context": ["已有成员：MembershipProductMapper products、UserMembershipMapper memberships、MembershipGrantRecordMapper grants、UserClient users。", "grants.selectByBusinessNoForUpdate(String) 按 business_no 查询并使用 FOR UPDATE；返回 MembershipGrantRecord 或 null。", "已有 grantOne(String businessNo, long userId, MembershipProduct product, int durationDays, LocalDateTime effectiveAt)，负责锁定会员记录、更新期限和权益、插入发放流水。", "使用实体 MembershipProduct、MembershipGrantRecord；java.util.UUID、java.util.Objects、java.nio.charset.StandardCharsets、java.time.LocalDateTime 已导入。", "使用 org.springframework.transaction.annotation.Transactional、Isolation；错误类型为 org.springframework.web.server.ResponseStatusException，状态码为 org.springframework.http.HttpStatus。", "productId 优先用于查询；未传 productId 时才按 productCode 查询。给定 productCode 非空时仍须核对它与查询结果一致。"], "requirements": ["[M01-1] 完整校验奖励业务号、用户 ID、产品标识、有效天数和份数；奖励业务号不超过 64 字符，份数为 1—100。非法参数抛 BAD_REQUEST，消息为“会员奖励参数无效”。", "[M01-2] 调用 users.isEnabled(userId)，只允许 Boolean.TRUE；否则抛 CONFLICT，消息为“会员奖励用户不可用”。", "[M01-3] 按 productId 或 productCode 查询产品，拒绝不存在、未启用、或传入编码不匹配的产品，抛 CONFLICT，消息为“会员奖励产品不可用”。", "[M01-4] 遍历第 1 份到第 quantity 份，以 businessNo + \":\" + index 的 UTF-8 字节生成 UUID.nameUUIDFromBytes，业务号加前缀 LR-M-。", "[M01-5] 按每份业务号锁定查询发放流水；已有流水必须属于同一用户和产品，否则抛 CONFLICT，消息为“会员奖励幂等键冲突”；一致则 continue。", "[M01-6] 未发现流水时，调用 grantOne 并传入该业务号、用户、产品、天数与 LocalDateTime.now()。"], "starter": "@Transactional(isolation = Isolation.READ_COMMITTED)\npublic void grant(String businessNo, long userId, Long productId, String productCode,\n                  int durationDays, int quantity) {\n    // TODO [M01-1]：写出完整参数校验与异常分支。\n\n    // TODO [M01-2]：查询用户可用状态并处理不可用情况。\n\n    // TODO [M01-3]：选择产品查询方式，并校验查询结果。\n\n    // TODO [M01-4]：遍历每份奖励，生成稳定且彼此不同的业务号。\n\n    // TODO [M01-5]：在循环内查流水，处理幂等冲突或跳过已发放项。\n\n    // TODO [M01-6]：在循环内发放尚未入账的一份奖励。\n\n}", "answer": "@Transactional(isolation = Isolation.READ_COMMITTED)\npublic void grant(String businessNo, long userId, Long productId, String productCode,\n                  int durationDays, int quantity) {\n    // [M01-1]：限制参数范围，保证后续查询和逐份发放具有明确业务身份。\n    if (businessNo == null || businessNo.isBlank() || businessNo.length() \u003e 64\n            || userId \u003c= 0 || (productId == null \u0026\u0026 (productCode == null || productCode.isBlank()))\n            || (productId != null \u0026\u0026 productId \u003c= 0) || durationDays \u003c= 0\n            || quantity \u003c= 0 || quantity \u003e 100) {\n        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"会员奖励参数无效\");\n    }\n    // [M01-2]：远程查询用户状态，只把明确的 true 当作可用。\n    if (!Boolean.TRUE.equals(users.isEnabled(userId))) {\n        throw new ResponseStatusException(HttpStatus.CONFLICT, \"会员奖励用户不可用\");\n    }\n    // [M01-3]：优先按 ID 查询，再检查产品启用状态和可选编码。\n    MembershipProduct product = productId == null\n            ? products.selectOne(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper\u003cMembershipProduct\u003e()\n                    .eq(MembershipProduct::getProductCode, productCode))\n            : products.selectById(productId);\n    if (product == null || !Integer.valueOf(1).equals(product.getStatus())\n            || (productCode != null \u0026\u0026 !productCode.isBlank()\n            \u0026\u0026 !productCode.equals(product.getProductCode()))) {\n        throw new ResponseStatusException(HttpStatus.CONFLICT, \"会员奖励产品不可用\");\n    }\n\n    // [M01-4]：每个序号生成固定业务号，重复请求得到相同的每份奖励身份。\n    for (int index = 1; index \u003c= quantity; index++) {\n        String businessNo = \"LR-M-\" + UUID.nameUUIDFromBytes(\n                (businessNo + \":\" + index).getBytes(StandardCharsets.UTF_8));\n        // [M01-5]：已有流水要核对用户与产品，一致则直接跳过本份。\n        MembershipGrantRecord existing = grants.selectByBusinessNoForUpdate(businessNo);\n        if (existing != null) {\n            if (!Objects.equals(existing.getUserId(), userId)\n                    || !Objects.equals(existing.getMembershipProductId(), product.getId())) {\n                throw new ResponseStatusException(HttpStatus.CONFLICT, \"会员奖励幂等键冲突\");\n            }\n            continue;\n        }\n        // [M01-6]：只有缺少发放流水的奖励才进入会员入账辅助方法。\n        grantOne(businessNo, userId, product, durationDays, LocalDateTime.now());\n    }\n}", "explanation": ["同一个 businessNo 的同一序号始终得到同一个 LR-M- 业务号；quantity=2 会生成两份不同的业务号。", "Objects.equals 比较已有流水的用户和产品，避免把同一个业务号复用给另一项业务。", "本方法已有流水的冲突判断仅核对用户和产品，不核对 durationDays；练习保持这个真实范围。", "事务注解覆盖本次发放；FOR UPDATE 和已有辅助方法属于项目中的持久化流程，题目没有把这些依赖改成内存集合。"], "checks": ["用户可用、产品启用、durationDays=30、quantity=2，且无已有流水：调用 grantOne 两次，业务号分别来自该奖励业务号的序号 1 与 2。", "同一请求顺序重放且两份流水已存在：核对通过后两次 continue，不再调用 grantOne。", "已有第 1 份流水的用户或产品不同：抛 CONFLICT“会员奖励幂等键冲突”。", "quantity=0 或 101、durationDays=0、奖励业务号长度为 65：抛 BAD_REQUEST，尚未查询用户与产品。", "users.isEnabled 返回 false 或 null：抛 CONFLICT；即使存在旧流水也会先检查用户状态。", "products.selectById 返回启用产品，但非空 productCode 与其编码不同：抛 CONFLICT。"], "language": "java"}, {"id": "M02", "service": "membership", "title": "查询我的会员记录与当前有效权益", "level": "基础", "minutes": 15, "tags": ["查询", "Optional", "MyBatis-Plus", "有效期"], "purpose": "查询指定用户的会员展示信息，并提供只返回尚未到期会员权益的查询入口，让调用方区分“有会员记录”和“权益当前有效”。", "component": "MembershipQueryService 是会员读服务；MyBatis-Plus 构造用户范围与到期条件，Optional 表示没有查询结果。", "sources": [{"path": "membership-service/src/main/java/com/dongqh/membership/service/membership/MembershipQueryService.java", "symbol": "getMine", "line": 68}, {"path": "membership-service/src/main/java/com/dongqh/membership/service/membership/MembershipQueryService.java", "symbol": "activeBenefit(long userId)", "line": 74}, {"path": "membership-service/src/main/java/com/dongqh/membership/service/membership/MembershipQueryService.java", "symbol": "activeBenefit(long userId, LocalDateTime now)", "line": 78}], "scope": "三个完整查询方法，原文件第 68—88 行；只增加中文注释。已有两个 view 重载留在原类中，不参与本题填空。", "context": ["已有成员 UserMembershipMapper memberships，它提供 selectOne(LambdaQueryWrapper\u003cUserMembership\u003e)。", "已有 private static UserMembershipView view(UserMembership membership)，把会员实体转换为展示 VO。", "已导入 com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper、UserMembership、UserMembershipView、ActiveMembershipBenefit、java.util.Optional、java.time.LocalDateTime。", "ActiveMembershipBenefit 构造顺序：membershipLevel、discountBasisPoints、dailyDrawBonus、pointsMultiplierBasisPoints、expiresAt。", "userId 由调用方确定；三个方法不在此自行读取登录上下文。到期过滤在数据库查询条件里完成。"], "requirements": ["[M02-1] getMine 只用 userId 等值条件查询 UserMembership，不添加到期条件。", "[M02-2] 用 Optional.ofNullable 包装 getMine 的查询结果，并 map 到已有 view 方法。", "[M02-3] 单参数 activeBenefit 使用 LocalDateTime.now()，委托给双参数重载。", "[M02-4] 双参数 activeBenefit 同时使用 userId 等值条件和 expiresAt \u003e now 条件；到期时间等于 now 时不算有效。", "[M02-5] 用 Optional 包装有效会员查询结果，并按既定构造顺序生成 ActiveMembershipBenefit。"], "starter": "public Optional\u003cUserMembershipView\u003e getMine(long userId) {\n    // TODO [M02-1]：构造限定到指定用户的会员查询。\n\n    // TODO [M02-2]：包装可能为空的结果，并通过 view 转换展示信息。\n\n}\n\npublic Optional\u003cActiveMembershipBenefit\u003e activeBenefit(long userId) {\n    // TODO [M02-3]：取得当前时间并委托给另一个重载。\n\n}\n\npublic Optional\u003cActiveMembershipBenefit\u003e activeBenefit(long userId, LocalDateTime now) {\n    // TODO [M02-4]：构造用户条件与严格到期条件并查询。\n\n    // TODO [M02-5]：包装结果并映射五个权益字段。\n\n}", "answer": "public Optional\u003cUserMembershipView\u003e getMine(long userId) {\n    // [M02-1]：查看会员记录只限定用户，即使会员到期也可展示这条记录。\n    return Optional.ofNullable(memberships.selectOne(new LambdaQueryWrapper\u003cUserMembership\u003e()\n                    .eq(UserMembership::getUserId, userId)))\n            // [M02-2]：没有记录就得到空 Optional，有记录才执行 VO 转换。\n            .map(MembershipQueryService::view);\n}\n\npublic Optional\u003cActiveMembershipBenefit\u003e activeBenefit(long userId) {\n    // [M02-3]：统一委托到支持指定时间的重载，便于调用与验证边界。\n    return activeBenefit(userId, LocalDateTime.now());\n}\n\npublic Optional\u003cActiveMembershipBenefit\u003e activeBenefit(long userId, LocalDateTime now) {\n    // [M02-4]：有效权益要求同一用户，且到期时间严格晚于传入时间。\n    return Optional.ofNullable(memberships.selectOne(new LambdaQueryWrapper\u003cUserMembership\u003e()\n                    .eq(UserMembership::getUserId, userId)\n                    .gt(UserMembership::getExpiresAt, now)))\n            // [M02-5]：把实体中保存的权益字段和到期时间完整映射出去。\n            .map(membership -\u003e new ActiveMembershipBenefit(\n                    membership.getMembershipLevel(),\n                    membership.getDiscountBasisPoints(),\n                    membership.getDailyDrawBonus(),\n                    membership.getPointsMultiplierBasisPoints(),\n                    membership.getExpiresAt()));\n}", "explanation": ["getMine 的展示查询保留已到期记录；activeBenefit 的权益查询通过 SQL 条件过滤到期记录。", "Optional.ofNullable 允许 Mapper 返回 null，后续 map 不会在空结果上执行。", "本实现只检查 expiresAt，不额外加入 startsAt 条件；请按真实查询完成练习。", "双参数重载可以传入固定 now，检查恰好到期的边界时不必依赖系统当前时间。"], "checks": ["memberships.selectOne 返回 null：getMine 与双参数 activeBenefit 都返回 Optional.empty()。", "数据库记录 expiresAt \u003e now，级别 GOLD、折扣 9000、每日抽奖奖励 2、积分倍率 12000：权益返回值完整保留这五项字段。", "记录 expiresAt == now 或早于 now：有效权益查询没有结果；getMine 仍可展示该用户的会员记录。", "检查生成的查询条件：getMine 含 user_id =；activeBenefit 同时含 user_id = 和 expires_at \u003e。", "若只用 Mock 验证，除了返回值还需核对查询条件；Mock 不会自动替数据库执行 expiresAt 过滤。"], "language": "java"}, {"id": "M03", "service": "membership", "title": "新增会员商品并转换编码重复异常", "level": "基础", "minutes": 20, "tags": ["新增", "DTO", "事务", "异常转换"], "purpose": "管理员提交会员商品时，校验卡种与天数一致性，保存商品与权益配置，并向页面返回新商品；编码冲突使用会员领域错误表达。", "component": "MembershipProductAdminService 是会员商品管理组件；DTO 描述创建输入，Mapper 写库，MembershipErrorCode 统一业务错误。", "sources": [{"path": "membership-service/src/main/java/com/dongqh/membership/service/membership/MembershipProductAdminService.java", "symbol": "create", "line": 23}, {"path": "membership-service/src/main/java/com/dongqh/membership/service/membership/MembershipProductAdminService.java", "symbol": "durationDays", "line": 50}, {"path": "membership-service/src/main/java/com/dongqh/membership/domain/dto/membership/CreateMembershipProductCommand.java", "symbol": "CreateMembershipProductCommand", "line": 11}], "scope": "完整 create 方法与事务注解，原文件第 22—48 行；只增加中文注释。当前会员管理服务只实现新增，本题不虚构修改或删除接口。", "context": ["已有成员 MembershipProductMapper products；已有 durationDays(MembershipCardType) 返回 MONTH=30、QUARTER=90、YEAR=365。", "已有 error(MembershipErrorCode) 返回 MembershipDomainException；使用 PRODUCT_INVALID 与 PRODUCT_DUPLICATE。", "CreateMembershipProductCommand 在控制器通过 @Valid 校验非空、长度和数值范围；本方法继续检查卡种与 durationDays 是否一致。", "已导入 CreateMembershipProductCommand、MembershipProduct、MembershipProductView、MembershipErrorCode、org.springframework.dao.DuplicateKeyException、org.springframework.transaction.annotation.Transactional。", "MembershipProductView 构造顺序为 ID、编码、名称、级别、卡种、天数、分价、折扣基点、每日抽奖奖励、积分倍率基点、状态。"], "requirements": ["[M03-1] command 或 cardType 为空，或 durationDays 与卡种预设天数不符时，抛 error(PRODUCT_INVALID)。", "[M03-2] 新建 MembershipProduct；对 productCode、productName、membershipLevel 执行 trim，并设置卡种。", "[M03-3] 保存 durationDays 与 priceCent；价格单位为分，不做元与分的额外换算。", "[M03-4] 保存折扣、每日抽奖奖励、积分倍率，并将 status 设为 1。", "[M03-5] 在 try 中 insert，捕获 DuplicateKeyException 后转换为 error(PRODUCT_DUPLICATE)。", "[M03-6] 将写库后的 product 完整转换为 MembershipProductView 并返回，包含 Mapper 回填的 ID。"], "starter": "@Transactional\npublic MembershipProductView create(CreateMembershipProductCommand command) {\n    // TODO [M03-1]：写出卡种与天数一致性的校验分支。\n\n    // TODO [M03-2]：创建实体，清理三个文本字段，设置卡种。\n\n    // TODO [M03-3]：设置商品有效天数与分价。\n\n    // TODO [M03-4]：设置完整权益字段和启用状态。\n\n    // TODO [M03-5]：插入实体，并将数据库编码重复异常转为领域错误。\n\n    // TODO [M03-6]：按 VO 构造顺序返回保存后的完整商品。\n\n}", "answer": "@Transactional\npublic MembershipProductView create(CreateMembershipProductCommand command) {\n    // [M03-1]：服务层再检查卡种与天数，拒绝不一致的商品配置。\n    if (command == null || command.cardType() == null\n            || command.durationDays() != durationDays(command.cardType())) {\n        throw error(MembershipErrorCode.PRODUCT_INVALID);\n    }\n    // [M03-2]：构造持久化实体，对编码、名称、级别去掉首尾空白。\n    MembershipProduct product = new MembershipProduct();\n    product.setProductCode(command.productCode().trim());\n    product.setProductName(command.productName().trim());\n    product.setMembershipLevel(command.membershipLevel().trim());\n    product.setCardType(command.cardType());\n    // [M03-3]：保存已校验的有效天数与分价。\n    product.setDurationDays(command.durationDays());\n    product.setPriceCent(command.priceCent());\n    // [M03-4]：保存三类权益数值，并默认启用新商品。\n    product.setDiscountBasisPoints(command.discountBasisPoints());\n    product.setDailyDrawBonus(command.dailyDrawBonus());\n    product.setPointsMultiplierBasisPoints(command.pointsMultiplierBasisPoints());\n    product.setStatus(1);\n    // [M03-5]：将数据库唯一键冲突转换为项目定义的会员商品重复错误。\n    try {\n        products.insert(product);\n    } catch (DuplicateKeyException exception) {\n        throw error(MembershipErrorCode.PRODUCT_DUPLICATE);\n    }\n    // [M03-6]：返回写库后的实体信息，保留生成的 ID 与全部商品字段。\n    return new MembershipProductView(product.getId(), product.getProductCode(), product.getProductName(),\n            product.getMembershipLevel(), product.getCardType(), product.getDurationDays(), product.getPriceCent(),\n            product.getDiscountBasisPoints(), product.getDailyDrawBonus(),\n            product.getPointsMultiplierBasisPoints(), product.getStatus());\n}", "explanation": ["卡种天数由已有 durationDays 方法定义；创建输入中的 durationDays 不能独立覆盖这套规则。", "控制器的 Bean Validation 与服务里的业务一致性检查各有范围；直接调用本方法时，仍应满足 DTO 的非空字段前置条件。", "不先查再插来判断编码重复，而是在 insert 的数据库冲突处转换错误。", "创建 DTO 允许 priceCent=0；当前购买快照查询另有价格必须大于 0 的条件，本题不修改创建行为。"], "checks": ["MONTH 配合 durationDays=30，编码“ MONTH_CARD ”、名称“ 月卡 ”：保存值为 MONTH_CARD 与月卡，状态为 1。", "QUARTER 配合 durationDays=30：抛 PRODUCT_INVALID，products.insert 不执行。", "products.insert 抛 DuplicateKeyException：对外转换为 PRODUCT_DUPLICATE。", "Mapper 插入后回填 ID=100：返回 MembershipProductView 的 ID 为 100，价格和三个权益字段与输入一致。", "已通过 DTO 校验且 priceCent=0 的新增请求：按原实现保存，不在本方法附加价格必须正数的条件。"], "language": "java"}, {"id": "M04", "service": "membership", "title": "消费支付成功事实并按购买快照发放会员", "level": "综合", "minutes": 25, "tags": ["支付消息", "快照", "幂等", "会员发放"], "purpose": "会员购买支付成功消息到达后，以订单号作为发放业务身份，使用付款时固定的会员购买快照发放权益，重复消息不会重复延期。", "component": "MembershipPaySuccessListener 将 Rabbit 消息委托给 MembershipRewardGrantService；本题实现 grantPaidPurchase 的完整消费业务，消息监听器本身已存在。", "sources": [{"path": "membership-service/src/main/java/com/dongqh/membership/service/membership/MembershipRewardGrantService.java", "symbol": "grantPaidPurchase", "line": 78}, {"path": "membership-service/src/main/java/com/dongqh/membership/listener/membership/MembershipPaySuccessListener.java", "symbol": "listen", "line": 20}, {"path": "hm-api/src/main/java/com/dongqh/hmapi/dto/PaySuccessMessage.java", "symbol": "PaySuccessMessage", "line": 18}], "scope": "完整 grantPaidPurchase 方法及 READ_COMMITTED 事务注解，原文件第 77—108 行；只增加中文注释。监听器、消息 DTO 校验与 grantOne 不参与本题填写。", "context": ["已有成员 MembershipGrantRecordMapper grants；已有 grantOne(String, long, MembershipProduct, int, LocalDateTime) 执行会员入账。", "监听器的 @RabbitListener 绑定 MembershipPayMessagingConfiguration.QUEUE，listen(PaySuccessMessage message) 已调用 grants.grantPaidPurchase(message)。", "PaySuccessMessage 含 orderId、userId、amount（Integer 分）、paidAt、orderDomain、couponId、membershipPurchase；构造时已校验金额为正且 paidAt 非空。", "MembershipPurchaseSnapshotDTO 保存 productId、productCode、productName、membershipLevel、durationDays、priceCent、discountBasisPoints、dailyDrawBonus、pointsMultiplierBasisPoints。", "已导入 OrderDomain、PaySuccessMessage、MembershipPurchaseSnapshotDTO、MembershipGrantRecord、MembershipProduct、java.util.Objects、java.time.temporal.ChronoUnit。", "使用 Transactional、Isolation、ResponseStatusException、HttpStatus；本方法按已付订单快照构造商品，不查询当前商品或当前用户状态。"], "requirements": ["[M04-1] 拒绝空事件、非 MEMBERSHIP 订单、缺少购买快照、带 couponId、金额不等于快照分价的事件；抛 CONFLICT，消息为“会员支付事件无效”。", "[M04-2] 取出购买快照，用 PAY-M- + event.orderId() 构造业务号，并锁定查询已有发放记录。", "[M04-3] 存在记录时，用 ChronoUnit.DAYS 计算发放天数；用户、产品或天数不同则抛 CONFLICT“会员购买幂等键冲突”，完全一致则 return。", "[M04-4] 没有记录时，新建 MembershipProduct，并从快照填写 ID、编码、名称、级别和有效天数。", "[M04-5] 从快照填写分价与三项权益参数，再将临时商品状态设为 1。", "[M04-6] 调用 grantOne，传入支付业务号、事件用户、快照商品、快照天数与 event.paidAt()，不要使用消费时的当前时间。"], "starter": "@Transactional(isolation = Isolation.READ_COMMITTED)\npublic void grantPaidPurchase(PaySuccessMessage event) {\n    // TODO [M04-1]：校验消息属于完整且合法的会员支付事实。\n\n    // TODO [M04-2]：取得快照，创建订单级业务号，并查找发放记录。\n\n    // TODO [M04-3]：完整处理重复消息的一致性检查与提前返回。\n\n    // TODO [M04-4]：从快照构造商品身份、级别与期限。\n\n    // TODO [M04-5]：从快照构造价格、权益和状态。\n\n    // TODO [M04-6]：按支付发生时间执行一次会员入账。\n\n}", "answer": "@Transactional(isolation = Isolation.READ_COMMITTED)\npublic void grantPaidPurchase(PaySuccessMessage event) {\n    // [M04-1]：只处理不使用优惠券、金额与购买快照一致的会员支付消息。\n    if (event == null || event.orderDomain() != OrderDomain.MEMBERSHIP\n            || event.membershipPurchase() == null || event.couponId() != null\n            || event.amount().longValue() != event.membershipPurchase().priceCent()) {\n        throw new ResponseStatusException(HttpStatus.CONFLICT, \"会员支付事件无效\");\n    }\n    // [M04-2]：订单号是购买发放的业务身份，同一订单的重复消息复用同一业务号。\n    MembershipPurchaseSnapshotDTO snapshot = event.membershipPurchase();\n    String businessNo = \"PAY-M-\" + event.orderId();\n    MembershipGrantRecord existing = grants.selectByBusinessNoForUpdate(businessNo);\n    // [M04-3]：已有发放记录要核对用户、商品和天数，完全一致就直接返回。\n    if (existing != null) {\n        long grantedDays = ChronoUnit.DAYS.between(existing.getStartsAt(), existing.getExpiresAt());\n        if (!Objects.equals(existing.getUserId(), event.userId())\n                || !Objects.equals(existing.getMembershipProductId(), snapshot.productId())\n                || grantedDays != snapshot.durationDays()) {\n            throw new ResponseStatusException(HttpStatus.CONFLICT, \"会员购买幂等键冲突\");\n        }\n        return;\n    }\n    // [M04-4]：会员商品身份和期限以订单内固定的购买快照为准。\n    MembershipProduct product = new MembershipProduct();\n    product.setId(snapshot.productId());\n    product.setProductCode(snapshot.productCode());\n    product.setProductName(snapshot.productName());\n    product.setMembershipLevel(snapshot.membershipLevel());\n    product.setDurationDays(snapshot.durationDays());\n    // [M04-5]：价格和权益同样来自快照，构造供入账使用的启用商品。\n    product.setPriceCent(snapshot.priceCent());\n    product.setDiscountBasisPoints(snapshot.discountBasisPoints());\n    product.setDailyDrawBonus(snapshot.dailyDrawBonus());\n    product.setPointsMultiplierBasisPoints(snapshot.pointsMultiplierBasisPoints());\n    product.setStatus(1);\n    // [M04-6]：按付款时间入账，使迟到或重放消息保持原来的生效时间依据。\n    grantOne(businessNo, event.userId(), product, snapshot.durationDays(), event.paidAt());\n}", "explanation": ["PAY-M- 业务号使用 orderId，eventId 不用来决定是否再次发放。", "相比奖励 grant，购买重放还检查流水所覆盖的天数，避免同一订单被改成不同期限。", "构造的 MembershipProduct 仅用于传递快照条款，不调用产品 Mapper 去覆盖当前商品配置。", "paidAt 是付款事实的时间；如果使用 LocalDateTime.now()，消息延迟会改变本次发放的时间依据。"], "checks": ["首次收到合法 MEMBERSHIP 事件，orderId=900、快照天数 30：调用 grantOne，业务号为 PAY-M-900，effectiveAt 为 event.paidAt()。", "同一订单重复到达，已有流水用户、产品、天数均匹配：直接返回，不再次调用 grantOne。", "已有流水天数为 90，事件快照天数为 30：抛 CONFLICT“会员购买幂等键冲突”。", "合法 TRADE 事件或传入 null：抛 CONFLICT“会员支付事件无效”。", "修改当前商品表的权益后重放支付事实：本方法仍以消息快照为依据；若已有匹配流水则直接返回。", "couponId 非空或金额与快照不符通常会先被 PaySuccessMessage 构造器拒绝；本方法仍保留对应事件防御条件。"], "language": "java"}, {"id": "M05", "service": "membership", "title": "配置会员支付 Rabbit 主队列与死信拓扑", "level": "进阶", "minutes": 20, "tags": ["RabbitMQ", "配置注解", "Bean", "死信队列"], "purpose": "消息功能启用时声明会员支付主交换机、主队列、死信交换机、死信队列及其绑定，供支付消息监听器消费。", "component": "MembershipPayMessagingConfiguration 是 Rabbit 拓扑配置组件；Declarables 将交换机、队列和绑定作为一个 Bean 交给 Spring AMQP。", "sources": [{"path": "membership-service/src/main/java/com/dongqh/membership/config/membership/MembershipPayMessagingConfiguration.java", "symbol": "MembershipPayMessagingConfiguration", "line": 14}, {"path": "membership-service/src/main/java/com/dongqh/membership/config/membership/MembershipPayMessagingConfiguration.java", "symbol": "membershipPayTopology", "line": 22}, {"path": "membership-service/src/main/resources/application.yml", "symbol": "membership.messaging.enabled", "line": 38}], "scope": "完整配置类的注解、常量与 Bean 方法，原文件第 12—31 行；package 和 imports 由上下文提供，只增加中文注释。保持当前主队列没有显式 deadLetterRoutingKey 的配置。", "context": ["已导入 org.springframework.amqp.core.BindingBuilder、Declarables、DirectExchange、Queue、QueueBuilder。", "已导入 org.springframework.boot.autoconfigure.condition.ConditionalOnProperty、org.springframework.context.annotation.Bean、Configuration。", "已有常量值：EXCHANGE=pay.direct、DLX=pay.dlx、ROUTING_KEY=pay.membership.success、QUEUE=membership.pay.success.queue、DLQ=membership.pay.success.dlq。", "application.yml 的 membership.messaging.enabled 来自 ${MEMBERSHIP_MESSAGING_ENABLED:false}；同一开关还用于 Rabbit 动态声明和监听器自动启动。", "同名监听器 MembershipPaySuccessListener 也使用 enabled=true 的条件，并通过 QUEUE 常量订阅主队列。"], "requirements": ["[M05-1] 添加 @Configuration(proxyBeanMethods = false)，并在 membership.messaging.enabled 明确为 true 时启用此类；不添加 matchIfMissing=true。", "[M05-2] 将 membershipPayTopology 注册为 @Bean，返回 Declarables。", "[M05-3] 使用给定 EXCHANGE、DLX 创建两个持久化且不自动删除的 DirectExchange。", "[M05-4] 创建持久化主队列并设置 deadLetterExchange(DLX)，再创建持久化死信队列。", "[M05-5] 在 Declarables 中返回两个交换机、两个队列与两条绑定：主队列绑定 EXCHANGE，死信队列绑定 DLX，均用 ROUTING_KEY。"], "starter": "// TODO [M05-1]：补齐配置类注解与 membership.messaging.enabled 条件。\n\npublic class MembershipPayMessagingConfiguration {\n    public static final String EXCHANGE = \"pay.direct\";\n    public static final String DLX = \"pay.dlx\";\n    public static final String ROUTING_KEY = \"pay.membership.success\";\n    public static final String QUEUE = \"membership.pay.success.queue\";\n    public static final String DLQ = \"membership.pay.success.dlq\";\n\n    // TODO [M05-2]：在方法上注册 Bean。\n\n    public Declarables membershipPayTopology() {\n        // TODO [M05-3]：创建主交换机与死信交换机。\n\n        // TODO [M05-4]：创建两个队列，并配置主队列的死信交换机。\n\n        // TODO [M05-5]：创建两条绑定，返回包含全部声明的 Declarables。\n\n    }\n}", "answer": "// [M05-1]：仅在消息开关明确为 true 时加载拓扑配置，关闭配置方法代理。\n@Configuration(proxyBeanMethods = false)\n@ConditionalOnProperty(prefix = \"membership.messaging\", name = \"enabled\", havingValue = \"true\")\npublic class MembershipPayMessagingConfiguration {\n    public static final String EXCHANGE = \"pay.direct\";\n    public static final String DLX = \"pay.dlx\";\n    public static final String ROUTING_KEY = \"pay.membership.success\";\n    public static final String QUEUE = \"membership.pay.success.queue\";\n    public static final String DLQ = \"membership.pay.success.dlq\";\n\n    // [M05-2]：将交换机、队列与绑定作为一个可声明的 Bean 返回。\n    @Bean\n    public Declarables membershipPayTopology() {\n        // [M05-3]：两个 DirectExchange 都持久化，并且不会自动删除。\n        DirectExchange exchange = new DirectExchange(EXCHANGE, true, false);\n        DirectExchange deadLetterExchange = new DirectExchange(DLX, true, false);\n        // [M05-4]：持久化主队列设置死信交换机，死信队列也持久化。\n        Queue queue = QueueBuilder.durable(QUEUE).deadLetterExchange(DLX).build();\n        Queue deadLetterQueue = QueueBuilder.durable(DLQ).build();\n        // [M05-5]：两个队列各绑定自己的交换机，使用一致的会员支付路由键。\n        return new Declarables(exchange, deadLetterExchange, queue, deadLetterQueue,\n                BindingBuilder.bind(queue).to(exchange).with(ROUTING_KEY),\n                BindingBuilder.bind(deadLetterQueue).to(deadLetterExchange).with(ROUTING_KEY));\n    }\n}", "explanation": ["这里的条件开关不会在配置缺失时默认启用；仓库 YAML 的默认开关也是 false。", "DirectExchange 的第二个构造参数 true 表示 durable，第三个 false 表示 autoDelete=false。", "主队列设置的是 deadLetterExchange(DLX)，死信队列通过独立 Binding 连接到 DLX；两处都要写完整。", "Declarables 包含六项声明：两个交换机、两个队列、两个绑定。创建 Bean 并不等同于已经收到或处理支付消息。"], "checks": ["membership.messaging.enabled=true：配置类满足条件，Bean 中包含两个 DirectExchange、两个 Queue、两条 Binding。", "membership.messaging.enabled=false 或未提供该属性：配置类不满足条件，不注册本拓扑 Bean。", "检查主队列声明参数：durable=true，dead-letter-exchange=pay.dlx。", "检查绑定：membership.pay.success.queue 绑定 pay.direct，membership.pay.success.dlq 绑定 pay.dlx，两条 routing key 均为 pay.membership.success。", "队列或交换机名称必须来自给定常量，与监听器 QUEUE 一致；不要把死信队列作为正常支付监听目标。"], "language": "java"}]}</script>
+  <script>(() => {
+  "use strict";
+
+  const payload = JSON.parse(document.getElementById("exercise-data").textContent);
+  const questions = payload.questions;
+  const storageKey = "hmall-lottery-practice-v2";
+  const services = [
+    { id: "all", label: "全部服务" },
+    { id: "points", label: "积分服务" },
+    { id: "coupon", label: "优惠券服务" },
+    { id: "membership", label: "会员服务" },
+  ];
+  const byId = new Map(questions.map(question => [question.id, question]));
+  const serviceNames = new Map(services.map(service => [service.id, service.label]));
+  const element = id => document.getElementById(id);
+  let state = { drafts: {}, completed: [], selected: questions[0].id };
+  let storageAvailable = true;
+  let selectedService = "all";
+  let query = "";
+  let activeId = questions[0].id;
+  let visible = questions;
+  let toastTimer;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (saved && typeof saved === "object") {
+      if (saved.drafts && typeof saved.drafts === "object" && !Array.isArray(saved.drafts)) {
+        state.drafts = Object.fromEntries(Object.entries(saved.drafts).filter(([id, text]) => byId.has(id) && typeof text === "string"));
+      }
+      if (Array.isArray(saved.completed)) state.completed = [...new Set(saved.completed.filter(id => byId.has(id)))];
+      if (byId.has(saved.selected)) state.selected = saved.selected;
+    }
+    activeId = state.selected;
+  } catch (_) {
+    storageAvailable = false;
+  }
+
+  function make(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function toast(message) {
+    clearTimeout(toastTimer);
+    element("toast").textContent = message;
+    element("toast").hidden = false;
+    toastTimer = setTimeout(() => { element("toast").hidden = true; }, 3200);
+  }
+
+  function save() {
+    state.selected = activeId;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      storageAvailable = true;
+      return true;
+    } catch (_) {
+      storageAvailable = false;
+      element("save-status").textContent = "无法自动保存，请导出草稿";
+      return false;
+    }
+  }
+
+  function hasDraft(id) {
+    return Object.hasOwn(state.drafts, id) && state.drafts[id] !== byId.get(id).starter;
+  }
+
+  function updateProgress() {
+    const count = state.completed.length;
+    element("progress-count").textContent = `${count} / ${questions.length}`;
+    element("progress-bar").style.width = `${count / questions.length * 100}%`;
+    const completed = state.completed.includes(activeId);
+    element("mark-done").textContent = completed ? "已完成 · 点击取消" : "标记已完成";
+    element("mark-done").setAttribute("aria-pressed", String(completed));
+    element("question-list").querySelectorAll("[data-question-id]").forEach(button => {
+      const id = button.dataset.questionId;
+      const label = state.completed.includes(id) ? "已完成" : hasDraft(id) ? "有草稿" : "";
+      button.querySelector(".q-state").textContent = label;
+    });
+  }
+
+  function renderServices() {
+    const nav = element("service-nav");
+    nav.replaceChildren();
+    services.forEach(service => {
+      const button = make("button", "service-button" + (service.id === selectedService ? " active" : ""));
+      button.type = "button";
+      button.dataset.service = service.id;
+      button.setAttribute("aria-pressed", String(service.id === selectedService));
+      button.append(make("span", "", service.label), make("span", "", String(service.id === "all" ? questions.length : questions.filter(q => q.service === service.id).length)));
+      button.addEventListener("click", () => {
+        selectedService = service.id;
+        renderServices();
+        filterQuestions();
+      });
+      nav.append(button);
+    });
+  }
+
+  function renderList() {
+    const list = element("question-list");
+    list.replaceChildren();
+    visible.forEach(question => {
+      const li = make("li");
+      const button = make("button", "question-button" + (question.id === activeId ? " active" : ""));
+      button.type = "button";
+      button.dataset.questionId = question.id;
+      if (question.id === activeId) button.setAttribute("aria-current", "true");
+      const meta = make("span", "q-meta");
+      meta.append(make("span", "", question.id), make("span", "q-state", ""));
+      button.append(meta, make("span", "q-title", question.title));
+      button.addEventListener("click", () => select(question.id));
+      li.append(button);
+      list.append(li);
+    });
+    element("result-count").textContent = `${visible.length} 题`;
+    updateProgress();
+  }
+
+  function fillList(id, values) {
+    element(id).replaceChildren(...values.map(value => make("li", "", value)));
+  }
+
+  function filterQuestions() {
+    const search = query.trim().toLocaleLowerCase();
+    visible = questions.filter(question => {
+      if (selectedService !== "all" && question.service !== selectedService) return false;
+      const terms = [question.id, serviceNames.get(question.service), question.title, question.purpose, question.component, ...question.tags, ...question.sources.map(source => source.path)].join(" ").toLocaleLowerCase();
+      return !search || terms.includes(search);
+    });
+    element("empty-state").hidden = visible.length !== 0;
+    element("question-panel").hidden = visible.length === 0;
+    if (visible.length && !visible.some(question => question.id === activeId)) activeId = visible[0].id;
+    renderList();
+    if (visible.length) renderQuestion();
+  }
+
+  function renderQuestion() {
+    const question = byId.get(activeId);
+    element("question-service").textContent = serviceNames.get(question.service);
+    element("question-id").textContent = question.id;
+    element("question-title").textContent = question.title;
+    element("question-purpose").textContent = question.purpose;
+    element("question-level").textContent = question.level;
+    element("question-minutes").textContent = `建议 ${question.minutes} 分钟`;
+    element("question-component").textContent = question.component;
+    element("question-scope").textContent = `代码范围：${question.scope}`;
+    element("code-language").textContent = question.language;
+    element("question-tags").replaceChildren(...question.tags.map(tag => make("span", "tag", tag)));
+    const sourceList = element("source-list");
+    sourceList.replaceChildren();
+    question.sources.forEach(source => {
+      const row = make("div", "source-entry");
+      const container = make("div");
+      const path = `${payload.sourceRoot}/${source.path}`;
+      const link = make("a", "source-code-path", path);
+      link.href = `file:///${path}`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      container.append(link, make("span", "source-symbol", `${source.symbol} · 第 ${source.line} 行`));
+      const copy = make("button", "copy-path", "复制路径");
+      copy.type = "button";
+      copy.addEventListener("click", () => copyText(path, "已复制文件路径"));
+      row.append(container, copy);
+      sourceList.append(row);
+    });
+    fillList("question-context", question.context);
+    fillList("question-requirements", question.requirements);
+    fillList("answer-explanation", question.explanation);
+    fillList("question-checks", question.checks);
+    element("practice-editor").value = Object.hasOwn(state.drafts, activeId) ? state.drafts[activeId] : question.starter;
+    element("answer-code").textContent = question.answer;
+    element("answer-details").open = false;
+    element("save-status").textContent = storageAvailable ? (hasDraft(activeId) ? "已恢复本题草稿" : "未开始 · 输入后自动保存") : "无法自动保存，请导出草稿";
+    const index = visible.findIndex(item => item.id === activeId);
+    element("question-position").textContent = `${index + 1} / ${visible.length}`;
+    element("previous-question").disabled = index <= 0;
+    element("next-question").disabled = index >= visible.length - 1;
+    updateProgress();
+    save();
+  }
+
+  function select(id) {
+    activeId = id;
+    renderList();
+    renderQuestion();
+  }
+
+  async function copyText(text, message) {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      toast(message);
+    } catch (_) {
+      const field = make("textarea", "clipboard-fallback");
+      field.value = text;
+      document.body.append(field);
+      field.select();
+      let success = false;
+      try { success = document.execCommand("copy"); } catch (_) { /* Show a manual-copy direction below. */ }
+      field.remove();
+      toast(success ? message : "复制失败，请选择代码后按 Ctrl+C");
+    }
+  }
+
+  function recordDraft() {
+    state.drafts[activeId] = element("practice-editor").value;
+    if (save()) element("save-status").textContent = "本题草稿已保存";
+    updateProgress();
+  }
+
+  element("practice-editor").addEventListener("input", recordDraft);
+  element("practice-editor").addEventListener("keydown", event => {
+    if (event.key === "Tab" && !event.shiftKey) {
+      event.preventDefault();
+      const editor = event.currentTarget;
+      editor.setRangeText("    ", editor.selectionStart, editor.selectionEnd, "end");
+      recordDraft();
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      recordDraft();
+      toast(storageAvailable ? "当前草稿已保存" : "请使用导出草稿保存代码");
+    }
+  });
+  element("search-input").addEventListener("input", event => { query = event.currentTarget.value; filterQuestions(); });
+  element("clear-filters").addEventListener("click", () => { selectedService = "all"; query = ""; element("search-input").value = ""; renderServices(); filterQuestions(); });
+  element("copy-practice").addEventListener("click", () => copyText(element("practice-editor").value, "已复制你的代码"));
+  element("copy-answer").addEventListener("click", () => copyText(byId.get(activeId).answer, "已复制参考答案"));
+  element("reset-draft").addEventListener("click", () => {
+    if (!confirm("清除本题代码草稿并恢复题目骨架？本题完成标记也会取消。")) return;
+    delete state.drafts[activeId];
+    state.completed = state.completed.filter(id => id !== activeId);
+    renderQuestion();
+    renderList();
+    toast("已恢复本题骨架");
+  });
+  element("mark-done").addEventListener("click", () => {
+    state.completed = state.completed.includes(activeId) ? state.completed.filter(id => id !== activeId) : [...state.completed, activeId];
+    save();
+    updateProgress();
+  });
+  element("export-drafts").addEventListener("click", () => {
+    const content = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), ...state }, null, 2);
+    const url = URL.createObjectURL(new Blob([content], { type: "application/json;charset=utf-8" }));
+    const link = make("a");
+    link.href = url;
+    link.download = `抽奖微服务练习草稿-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("已导出浏览器草稿");
+  });
+  ["previous-question", "next-question"].forEach((id, direction) => {
+    element(id).addEventListener("click", () => {
+      const index = visible.findIndex(question => question.id === activeId) + (direction === 0 ? -1 : 1);
+      if (visible[index]) select(visible[index].id);
+    });
+  });
+
+  renderServices();
+  filterQuestions();
+})();
+</script>
+</body>
+</html>

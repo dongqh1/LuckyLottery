@@ -8,7 +8,6 @@ SERVICES = (
     "points-service",
     "coupon-service",
     "membership-service",
-    "fulfillment-service",
 )
 
 

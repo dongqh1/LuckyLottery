@@ -1,10 +1,10 @@
 package com.dongqh.hmapi.dto;
 
-public record CouponRewardIssueRequest(String fulfillmentNo, long targetUserId,
+public record CouponRewardIssueRequest(String businessNo, long targetUserId,
                                        Long couponTemplateId, String couponTemplateCode,
                                        int quantity) {
     public CouponRewardIssueRequest {
-        if (fulfillmentNo == null || fulfillmentNo.isBlank() || fulfillmentNo.length() > 64
+        if (businessNo == null || businessNo.isBlank() || businessNo.length() > 64
                 || targetUserId <= 0 || (couponTemplateId == null && (couponTemplateCode == null
                 || couponTemplateCode.isBlank())) || (couponTemplateId != null && couponTemplateId <= 0)
                 || quantity <= 0 || quantity > 100) {

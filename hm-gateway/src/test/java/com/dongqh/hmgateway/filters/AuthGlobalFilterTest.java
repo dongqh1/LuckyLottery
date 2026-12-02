@@ -102,37 +102,8 @@ class AuthGlobalFilterTest {
     }
 
     @Test
-    void onlyExactPostLogisticsCallbackIsAnonymousAndSanitizesIdentity() {
-        AuthGlobalFilter filter = new AuthGlobalFilter(
-                properties("POST /api/shipping/callbacks/logistics"), rejectingJwtTool());
-        AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
-
-        MockServerWebExchange post = MockServerWebExchange.from(
-                MockServerHttpRequest.post("/api/shipping/callbacks/logistics")
-                        .header("user-info", "999"));
-        filter.filter(post, capture(forwarded)).block();
-        assertThat(forwarded.get()).isNotNull();
-        assertThat(forwarded.get().getRequest().getHeaders().getFirst("user-info")).isNull();
-
-        forwarded.set(null);
-        MockServerWebExchange get = MockServerWebExchange.from(
-                MockServerHttpRequest.get("/api/shipping/callbacks/logistics"));
-        filter.filter(get, capture(forwarded)).block();
-        assertThat(forwarded.get()).isNull();
-        assertThat(get.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-
-        forwarded.set(null);
-        MockServerWebExchange nestedPost = MockServerWebExchange.from(
-                MockServerHttpRequest.post("/api/shipping/callbacks/logistics/extra"));
-        filter.filter(nestedPost, capture(forwarded)).block();
-        assertThat(forwarded.get()).isNull();
-        assertThat(nestedPost.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-    }
-
-    @Test
     void paymentCallbackIsNotAnonymousWithoutJwt() {
-        AuthGlobalFilter filter = new AuthGlobalFilter(
-                properties("POST /api/shipping/callbacks/logistics"), rejectingJwtTool());
+        AuthGlobalFilter filter = new AuthGlobalFilter(properties(), rejectingJwtTool());
         AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.post("/callbacks/payments"));

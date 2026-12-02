@@ -6,7 +6,7 @@
         <groupId>com.heima</groupId>
         <artifactId>hmall</artifactId>
         <version>1.0.0</version>
-        <relativePath>../mall-backend/pom.xml</relativePath> <!-- lookup parent from repository -->
+        <relativePath>../hmall-parent/pom.xml</relativePath>
     </parent>
     <groupId>com.dongqh</groupId>
     <artifactId>pay-service</artifactId>

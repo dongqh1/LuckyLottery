@@ -1,8 +1,11 @@
 package com.dongqh.lottery.service.draworder;
 
 import com.dongqh.lottery.domain.po.draworder.DrawOrderRow;
+import com.dongqh.lottery.domain.model.draweligibility.DrawEligibility;
+import com.dongqh.lottery.domain.model.drawtransaction.DrawExecutionContext;
 import com.dongqh.lottery.enums.draworder.DrawOrderStatus;
 import com.dongqh.lottery.mapper.draworder.DrawOrderMapper;
+import com.dongqh.lottery.mapper.draworder.DrawQueueMapper;
 import com.dongqh.lottery.domain.model.draworder.NewDrawOrder;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
 import com.dongqh.lottery.outbox.event.DrawEventType;
@@ -11,6 +14,7 @@ import com.dongqh.lottery.outbox.service.OutboxService;
 import com.dongqh.lottery.exception.LotteryDomainException;
 import com.dongqh.lottery.enums.LotteryErrorCode;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
@@ -24,18 +28,34 @@ public class DrawOrderLifecycleService {
     private static final String DEFAULT_SAFE_REASON = "DRAW_TRANSACTION_FAILED";
 
     private final DrawOrderMapper orderMapper;
+    private final DrawQueueMapper queueMapper;
     private final OutboxService outboxService;
     private final ObjectMapper objectMapper;
+
+    @Autowired
+    public DrawOrderLifecycleService(DrawOrderMapper orderMapper, DrawQueueMapper queueMapper,
+                                     OutboxService outboxService, ObjectMapper objectMapper) {
+        this.orderMapper = orderMapper;
+        this.queueMapper = queueMapper;
+        this.outboxService = outboxService;
+        this.objectMapper = objectMapper;
+    }
 
     public DrawOrderLifecycleService(DrawOrderMapper orderMapper, OutboxService outboxService,
                                      ObjectMapper objectMapper) {
         this.orderMapper = orderMapper;
+        this.queueMapper = null;
         this.outboxService = outboxService;
         this.objectMapper = objectMapper;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public DrawOrderRow createProcessing(NewDrawOrder command) {
+        return createProcessing(command, null);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public DrawOrderRow createProcessing(NewDrawOrder command, DrawEligibility eligibility) {
         Objects.requireNonNull(command, "command must not be null");
         DrawOrderRow existing = orderMapper.selectByRequestId(command.requestId());
         if (existing != null) {
@@ -54,7 +74,24 @@ public class DrawOrderLifecycleService {
 
         DrawOrderRow persisted = orderMapper.selectByRequestIdForUpdate(command.requestId());
         validateIdentity(persisted, command);
+        if (eligibility != null && persisted.getStatus() == DrawOrderStatus.PROCESSING) {
+            enqueue(persisted, command, eligibility);
+        }
         return persisted;
+    }
+
+    private void enqueue(DrawOrderRow order, NewDrawOrder command, DrawEligibility eligibility) {
+        if (queueMapper == null) {
+            throw new IllegalStateException("draw queue mapper is required for queued lottery draws");
+        }
+        DrawExecutionContext context = new DrawExecutionContext(order.getId(), command.requestId(),
+                command.userId(), command.activityId(), command.drawCount(), command.drawDate(),
+                eligibility.noWinWeight(), eligibility.prizes(), eligibility.evaluatedAt());
+        try {
+            queueMapper.insertIfAbsent(order.getId(), command.requestId(), objectMapper.writeValueAsString(context));
+        } catch (tools.jackson.core.JacksonException exception) {
+            throw new IllegalArgumentException("Lottery draw command cannot be serialized", exception);
+        }
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

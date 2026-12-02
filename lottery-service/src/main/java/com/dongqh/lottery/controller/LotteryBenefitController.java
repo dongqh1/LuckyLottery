@@ -1,28 +1,20 @@
 package com.dongqh.lottery.controller;
 
-import com.dongqh.hmapi.dto.ShippingOrderDTO;
-import com.dongqh.lottery.domain.dto.benefit.ClaimPhysicalBenefitCommand;
 import com.dongqh.lottery.service.benefit.LotteryBenefitQueryService;
-import com.dongqh.lottery.service.benefit.LotteryPhysicalBenefitClaimService;
 import com.dongqh.lottery.domain.vo.benefit.BenefitView;
 import com.dongqh.lottery.enums.drawtransaction.BenefitStatus;
 import com.dongqh.lottery.enums.prizecatalog.PrizeType;
 import com.dongqh.lottery.domain.vo.prizecatalog.PageResponse;
 import com.hmall.common.domain.R;
 import com.hmall.common.utils.UserContext;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,12 +27,9 @@ import java.time.LocalDate;
 @RequestMapping("/api/benefits")
 public class LotteryBenefitController {
     private final LotteryBenefitQueryService queries;
-    private final LotteryPhysicalBenefitClaimService claims;
 
-    public LotteryBenefitController(LotteryBenefitQueryService queries,
-                                    LotteryPhysicalBenefitClaimService claims) {
+    public LotteryBenefitController(LotteryBenefitQueryService queries) {
         this.queries = queries;
-        this.claims = claims;
     }
 
     @GetMapping
@@ -57,14 +46,6 @@ public class LotteryBenefitController {
     @GetMapping("/{benefitId}")
     public R<BenefitView> getMine(@PathVariable("benefitId") @Positive long benefitId) {
         return R.ok(queries.getMine(requireUserId(), benefitId));
-    }
-
-    @PostMapping("/{benefitId}/claim")
-    public R<ShippingOrderDTO> claim(
-            @PathVariable("benefitId") @Positive long benefitId,
-            @Valid @RequestBody ClaimPhysicalBenefitCommand command,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
-        return R.ok(claims.claim(requireUserId(), benefitId, authorization, command));
     }
 
     private long requireUserId() {

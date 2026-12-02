@@ -1,7 +1,6 @@
 package com.dongqh.trade.messaging;
 
 import com.dongqh.hmapi.dto.OrderCreatedMessage;
-import com.dongqh.hmapi.dto.OrderPaidMessage;
 import com.dongqh.trade.mapper.TradeMessageOutboxMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -32,19 +31,4 @@ class TradeOutboxServiceTest {
         assertThat(json.readValue(row.getValue().getPayload(), OrderCreatedMessage.class)).isEqualTo(event);
     }
 
-    @Test
-    void persistsPaidEventWithoutShippingAddressData() throws Exception {
-        TradeMessageOutboxMapper mapper = mock(TradeMessageOutboxMapper.class);
-        ObjectMapper json = new ObjectMapper();
-        OrderPaidMessage event = new OrderPaidMessage(UUID.randomUUID(), 101L, 7L, LocalDateTime.now());
-
-        new TradeOutboxService(mapper, json).append(event);
-
-        ArgumentCaptor<TradeMessageOutbox> row = ArgumentCaptor.forClass(TradeMessageOutbox.class);
-        verify(mapper).insert(row.capture());
-        assertThat(row.getValue().getEventType()).isEqualTo("ORDER_PAID");
-        assertThat(row.getValue().getAggregateId()).isEqualTo("101");
-        assertThat(json.readValue(row.getValue().getPayload(), OrderPaidMessage.class)).isEqualTo(event);
-        assertThat(row.getValue().getPayload()).doesNotContain("contact", "mobile", "street");
-    }
 }

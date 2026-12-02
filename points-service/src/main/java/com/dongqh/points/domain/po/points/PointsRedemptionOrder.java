@@ -22,12 +22,9 @@ public class PointsRedemptionOrder {
     private String redemptionNo;
     private Long userId;
     private Long skuId;
-    private Long offerId;
-    private Long hmallItemId;
     private Integer quantity;
     private Long unitPoints;
     private Long totalPoints;
-    private Integer cashPriceCent;
     private String productCode;
     private String productName;
     private String skuCode;
@@ -37,8 +34,6 @@ public class PointsRedemptionOrder {
     private PointsRedemptionStatus status;
     private PointsRedemptionStep processStep;
     private String requestFingerprint;
-    private Long addressId;
-    private Long shippingOrderId;
     private String reversalNo;
     private String failureReason;
     private String originalErrorCode;

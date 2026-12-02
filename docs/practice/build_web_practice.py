@@ -8,8 +8,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SERVICES = ["lottery", "points", "coupon", "membership", "fulfillment"]
-PREFIXES = {"lottery": "L", "points": "P", "coupon": "C", "membership": "M", "fulfillment": "F"}
+SERVICES = ["points", "coupon", "membership"]
+PREFIXES = {"points": "P", "coupon": "C", "membership": "M"}
+EXPECTED_COUNTS = {"points": 4, "coupon": 5, "membership": 5}
 
 
 def load_questions():
@@ -23,10 +24,10 @@ def load_questions():
         records = json.loads(path.read_text(encoding="utf-8"))
         assert isinstance(records, list), f"{path}: expected question array"
         questions.extend(records)
-    assert len(questions) == 25, f"Expected 25 exercises, got {len(questions)}"
+    assert len(questions) == 14, f"Expected 14 exercises, got {len(questions)}"
     assert len({q["id"] for q in questions}) == len(questions), "Duplicate question IDs"
     counts = Counter(q["service"] for q in questions)
-    assert counts == Counter({service: 5 for service in SERVICES}), counts
+    assert counts == Counter(EXPECTED_COUNTS), counts
     steps = 0
     for question in questions:
         assert required <= question.keys(), f"{question.get('id')}: missing fields"
@@ -51,7 +52,6 @@ def load_questions():
             assert source_path.is_relative_to(ROOT) and source_path.is_file(), (qid, source)
             lines = source_path.read_text(encoding="utf-8-sig").splitlines()
             assert isinstance(source["line"], int) and 1 <= source["line"] <= len(lines), (qid, source)
-            assert source["path"].split("/")[0] == question["service"] + "-service", (qid, source)
             assert source["symbol"].strip(), (qid, source)
     questions.sort(key=lambda q: (SERVICES.index(q["service"]), q["id"]))
     return questions, counts, steps

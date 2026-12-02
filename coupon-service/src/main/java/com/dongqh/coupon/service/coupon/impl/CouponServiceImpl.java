@@ -164,9 +164,9 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void issueReward(String fulfillmentNo, long userId, Long templateId,
+    public void issueReward(String businessNo, long userId, Long templateId,
                             String templateCode, int quantity) {
-        if (fulfillmentNo == null || fulfillmentNo.isBlank() || fulfillmentNo.length() > 64
+        if (businessNo == null || businessNo.isBlank() || businessNo.length() > 64
                 || userId <= 0 || quantity <= 0 || quantity > 100
                 || (templateId == null && (templateCode == null || templateCode.isBlank()))) {
             throw error(CouponErrorCode.COUPON_UNAVAILABLE);
@@ -181,7 +181,7 @@ public class CouponServiceImpl implements CouponService {
         }
         for (int index = 1; index <= quantity; index++) {
             String issueNo = "LR-C-" + UUID.nameUUIDFromBytes(
-                    (fulfillmentNo + ":" + index).getBytes(StandardCharsets.UTF_8));
+                    (businessNo + ":" + index).getBytes(StandardCharsets.UTF_8));
             issue(new IssueCouponCommand(issueNo, issueNo, template.getId(), userId));
         }
     }

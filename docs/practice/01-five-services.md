@@ -196,7 +196,7 @@ public void deleteItemById(@PathVariable("id") Long id) {
 
 **该部分是完成什么工作的：** 按页返回商品列表，并附带总记录数和总页数；默认按更新时间倒序。
 
-**原文件路径：** [ItemController.java](E:/ANotes/software/hmall-lottery/item-service/src/main/java/com/dongqh/itemservice/controller/ItemController.java)，定位 `queryItemByPage`；[MyBatisConfig.java](E:/ANotes/software/hmall-lottery/mall-backend/hm-common/src/main/java/com/hmall/common/config/MyBatisConfig.java)，定位 `mybatisPlusInterceptor`。相关类是 [PageQuery.java](E:/ANotes/software/hmall-lottery/mall-backend/hm-common/src/main/java/com/hmall/common/domain/PageQuery.java) 和 [PageDTO.java](E:/ANotes/software/hmall-lottery/mall-backend/hm-common/src/main/java/com/hmall/common/domain/PageDTO.java)。
+**原文件路径：** [ItemController.java](E:/ANotes/software/hmall-lottery/item-service/src/main/java/com/dongqh/itemservice/controller/ItemController.java)，定位 `queryItemByPage`；[MyBatisConfig.java](E:/ANotes/software/hmall-lottery/hmall-parent/hm-common/src/main/java/com/hmall/common/config/MyBatisConfig.java)，定位 `mybatisPlusInterceptor`。相关类是 [PageQuery.java](E:/ANotes/software/hmall-lottery/hmall-parent/hm-common/src/main/java/com/hmall/common/domain/PageQuery.java) 和 [PageDTO.java](E:/ANotes/software/hmall-lottery/hmall-parent/hm-common/src/main/java/com/hmall/common/domain/PageDTO.java)。
 
 **主题组件：** `PageQuery` 接收分页参数；MyBatis-Plus 分页拦截器处理分页 SQL；`PageDTO` 将实体记录转为接口需要的 DTO。
 

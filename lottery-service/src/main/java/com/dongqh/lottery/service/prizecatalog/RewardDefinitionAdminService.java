@@ -1,10 +1,8 @@
 package com.dongqh.lottery.service.prizecatalog;
 
 import com.dongqh.hmapi.client.CouponClient;
-import com.dongqh.hmapi.client.ItemClient;
 import com.dongqh.hmapi.client.MembershipClient;
 import com.dongqh.hmapi.dto.CouponRewardTemplateDTO;
-import com.dongqh.hmapi.dto.ItemDTO;
 import com.dongqh.hmapi.dto.MembershipRewardProductDTO;
 import com.dongqh.hmapi.dto.CreateMembershipRewardProductRequest;
 import com.dongqh.lottery.enums.prizecatalog.RewardDefinitionErrorCode;
@@ -18,20 +16,17 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 @Service
 public class RewardDefinitionAdminService {
     private static final int ENABLED = 1;
     private final RewardDefinitionMapper rewards;
-    private final ItemClient items;
     private final CouponClient coupons;
     private final MembershipClient memberships;
 
-    public RewardDefinitionAdminService(RewardDefinitionMapper rewards, ItemClient items, CouponClient coupons,
+    public RewardDefinitionAdminService(RewardDefinitionMapper rewards, CouponClient coupons,
                                        MembershipClient memberships) {
         this.rewards = rewards;
-        this.items = items;
         this.coupons = coupons;
         this.memberships = memberships;
     }
@@ -84,20 +79,15 @@ public class RewardDefinitionAdminService {
     }
 
     private void validateTarget(RewardType type, Long targetId) {
-        boolean required = type == RewardType.PRODUCT || type == RewardType.COUPON || type == RewardType.MEMBERSHIP;
+        if (type == RewardType.PRODUCT) {
+            throw error(RewardDefinitionErrorCode.REWARD_TARGET_INVALID);
+        }
+        boolean required = type == RewardType.COUPON || type == RewardType.MEMBERSHIP;
         if (required != (targetId != null) || targetId != null && targetId <= 0) {
             throw error(RewardDefinitionErrorCode.REWARD_TARGET_INVALID);
         }
 
-        if (type == RewardType.PRODUCT) {
-            List<ItemDTO> found = items.queryItemByIds(List.of(targetId));
-            ItemDTO item = found == null ? null : found.stream()
-                    .filter(value -> value != null && targetId.equals(value.getId())).findFirst().orElse(null);
-            if (item == null || !Integer.valueOf(ENABLED).equals(item.getStatus())
-                    || item.getStock() == null || item.getStock() <= 0) {
-                throw error(RewardDefinitionErrorCode.REWARD_TARGET_INVALID);
-            }
-        } else if (type == RewardType.COUPON) {
+        if (type == RewardType.COUPON) {
             CouponRewardTemplateDTO template = coupons.getRewardTemplate(targetId);
             if (template == null || !Integer.valueOf(ENABLED).equals(template.status())) {
                 throw error(RewardDefinitionErrorCode.REWARD_TARGET_INVALID);

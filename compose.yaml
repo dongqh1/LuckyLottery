@@ -151,7 +151,6 @@ services:
       POINTS_DB_PASSWORD: ${POINTS_DB_PASSWORD:-}
       MEMBERSHIP_DB_PASSWORD: ${MEMBERSHIP_DB_PASSWORD:-}
       LOTTERY_DB_PASSWORD: ${LOTTERY_DB_PASSWORD:-}
-      FULFILLMENT_DB_PASSWORD: ${FULFILLMENT_DB_PASSWORD:-}
     volumes:
       - ./mysql/migrations/V011__create_marketing_domain_service_databases.sql:/migrations/V011__create_marketing_domain_service_databases.sql:ro
       - ./mysql/migrations/V012__create_trade_membership_order.sql:/migrations/V012__create_trade_membership_order.sql:ro
@@ -163,14 +162,12 @@ services:
         test -n "$$POINTS_DB_PASSWORD" || { echo "POINTS_DB_PASSWORD is required for the extracted marketing services" >&2; exit 1; }
         test -n "$$MEMBERSHIP_DB_PASSWORD" || { echo "MEMBERSHIP_DB_PASSWORD is required for the extracted marketing services" >&2; exit 1; }
         test -n "$$LOTTERY_DB_PASSWORD" || { echo "LOTTERY_DB_PASSWORD is required for the extracted marketing services" >&2; exit 1; }
-        test -n "$$FULFILLMENT_DB_PASSWORD" || { echo "FULFILLMENT_DB_PASSWORD is required for the extracted marketing services" >&2; exit 1; }
         coupon_password_hex="$$(printf '%s' "$$COUPON_DB_PASSWORD" | od -An -tx1 | tr -d ' \n')"
         points_password_hex="$$(printf '%s' "$$POINTS_DB_PASSWORD" | od -An -tx1 | tr -d ' \n')"
         membership_password_hex="$$(printf '%s' "$$MEMBERSHIP_DB_PASSWORD" | od -An -tx1 | tr -d ' \n')"
         lottery_password_hex="$$(printf '%s' "$$LOTTERY_DB_PASSWORD" | od -An -tx1 | tr -d ' \n')"
-        fulfillment_password_hex="$$(printf '%s' "$$FULFILLMENT_DB_PASSWORD" | od -An -tx1 | tr -d ' \n')"
         mysql --protocol=TCP -h mysql -uroot -p"$$MYSQL_ROOT_PASSWORD" \
-          --init-command="SET @hm_coupon_password = CONVERT(X'$${coupon_password_hex}' USING utf8mb4), @hm_points_password = CONVERT(X'$${points_password_hex}' USING utf8mb4), @hm_membership_password = CONVERT(X'$${membership_password_hex}' USING utf8mb4), @hm_lottery_password = CONVERT(X'$${lottery_password_hex}' USING utf8mb4), @hm_fulfillment_password = CONVERT(X'$${fulfillment_password_hex}' USING utf8mb4)" \
+          --init-command="SET @hm_coupon_password = CONVERT(X'$${coupon_password_hex}' USING utf8mb4), @hm_points_password = CONVERT(X'$${points_password_hex}' USING utf8mb4), @hm_membership_password = CONVERT(X'$${membership_password_hex}' USING utf8mb4), @hm_lottery_password = CONVERT(X'$${lottery_password_hex}' USING utf8mb4)" \
           < /migrations/V011__create_marketing_domain_service_databases.sql
         mysql --protocol=TCP -h mysql -uroot -p"$$MYSQL_ROOT_PASSWORD" \
           < /migrations/V012__create_trade_membership_order.sql
@@ -237,28 +234,6 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
-
-  mall-service:
-    profiles: ["rollback"]
-    build:
-      context: .
-      dockerfile: mall-backend/hm-service/Dockerfile
-    restart: unless-stopped
-    environment:
-      HM_DB_HOST: mysql
-      HM_DB_PORT: "3306"
-      HM_DB_PW: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
-      SPRING_REDIS_HOST: redis
-      SPRING_REDIS_PORT: "6379"
-      SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
-      COUPON_SERVICE_BASE_URL: http://coupon-service:8080
-      MEMBERSHIP_SERVICE_BASE_URL: http://membership-service:8080
-      TZ: Asia/Shanghai
-    depends_on:
-      schema-init:
-        condition: service_completed_successfully
-      redis:
-        condition: service_healthy
 
   item-service:
     build:
@@ -467,7 +442,6 @@ services:
       NACOS_DISCOVERY_REGISTER_ENABLED: "true"
       ITEM_SERVICE_BASE_URL: http://item-service:8081
       USER_SERVICE_BASE_URL: http://user-service:8083
-      LOGISTICS_SERVICE_BASE_URL: http://logistics-service:8080
       TZ: Asia/Shanghai
     healthcheck:
       <<: *java-healthcheck
@@ -476,8 +450,6 @@ services:
       marketing-extraction-schema-init:
         condition: service_completed_successfully
       nacos:
-        condition: service_healthy
-      logistics-service:
         condition: service_healthy
 
   membership-service:
@@ -557,41 +529,6 @@ services:
       nacos:
         condition: service_healthy
 
-  logistics-service:
-    profiles: ["marketing-extraction"]
-    build:
-      context: .
-      dockerfile: fulfillment-service/Dockerfile
-    restart: unless-stopped
-    environment:
-      FULFILLMENT_DATABASE_URL: "jdbc:mysql://mysql:3306/hm_fulfillment?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai"
-      FULFILLMENT_DATABASE_USERNAME: hm_fulfillment_app
-      FULFILLMENT_DATABASE_PASSWORD: ${FULFILLMENT_DB_PASSWORD:-}
-      FULFILLMENT_FLYWAY_ENABLED: "true"
-      FULFILLMENT_MESSAGING_ENABLED: "true"
-      LOGISTICS_ADMIN_USER_IDS: ${LOGISTICS_ADMIN_USER_IDS:-1}
-      NACOS_SERVER_ADDR: nacos:8848
-      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
-      NACOS_PASSWORD: ${NACOS_PASSWORD:-nacos}
-      NACOS_DISCOVERY_REGISTER_ENABLED: "true"
-      FULFILLMENT_ADDRESS_CIPHER_KEY: ${SHIPPING_ADDRESS_KEY:?set SHIPPING_ADDRESS_KEY in .env}
-      FULFILLMENT_SHIPPING_CALLBACK_SECRET: ${SHIPPING_CALLBACK_SECRET:?set SHIPPING_CALLBACK_SECRET in .env}
-      USER_SERVICE_BASE_URL: http://user-service:8083
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:?set RABBITMQ_USERNAME in .env}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env}
-      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-/dongqh}
-      TZ: Asia/Shanghai
-    healthcheck:
-      <<: *java-healthcheck
-      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
-    depends_on:
-      marketing-extraction-schema-init:
-        condition: service_completed_successfully
-      nacos:
-        condition: service_healthy
-
   marketing-data-migration:
     profiles: ["marketing-extraction"]
     image: mysql:8.4
@@ -604,8 +541,6 @@ services:
       membership-service:
         condition: service_healthy
       lottery-service:
-        condition: service_healthy
-      logistics-service:
         condition: service_healthy
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
@@ -630,7 +565,6 @@ services:
       COUPON_SERVICE_URI: ${COUPON_SERVICE_URI:-http://coupon-service:8080}
       MEMBERSHIP_SERVICE_URI: ${MEMBERSHIP_SERVICE_URI:-http://membership-service:8080}
       LOTTERY_SERVICE_URI: ${LOTTERY_SERVICE_URI:-http://lottery-service:8080}
-      LOGISTICS_SERVICE_URI: ${LOGISTICS_SERVICE_URI:-http://logistics-service:8080}
       TZ: Asia/Shanghai
     healthcheck:
       <<: *java-healthcheck

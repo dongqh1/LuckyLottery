@@ -95,20 +95,6 @@ public interface UserBenefitMapper extends BaseMapper<UserBenefitRow> {
                    @Param("startTime") LocalDateTime startTime,
                    @Param("endTime") LocalDateTime endTime);
 
-    @Select("""
-            SELECT id
-            FROM user_benefit
-            WHERE status = 'CLAIM_PENDING'
-              AND claim_deadline IS NOT NULL
-              AND claim_deadline <= #{now}
-              AND id > #{afterId}
-            ORDER BY id ASC
-            LIMIT #{limit}
-            """)
-    List<Long> selectDueClaimIdsAfter(@Param("now") LocalDateTime now,
-                                     @Param("afterId") long afterId,
-                                     @Param("limit") int limit);
-
     @Update("""
             UPDATE user_benefit
             SET status = #{target}, grant_error = NULL, updated_at = CURRENT_TIMESTAMP(3)
@@ -117,36 +103,5 @@ public interface UserBenefitMapper extends BaseMapper<UserBenefitRow> {
     int transitionStatus(@Param("benefitId") long benefitId,
                          @Param("current") BenefitStatus current,
                          @Param("target") BenefitStatus target);
-
-    @Update("""
-            UPDATE user_benefit
-            SET status = 'CLAIM_PENDING', claim_deadline = #{deadline}, grant_error = NULL,
-                updated_at = CURRENT_TIMESTAMP(3)
-            WHERE id = #{benefitId} AND status = #{current}
-            """)
-    int markClaimPending(@Param("benefitId") long benefitId,
-                         @Param("current") BenefitStatus current,
-                         @Param("deadline") java.time.LocalDateTime deadline);
-
-    @Update("""
-            UPDATE user_benefit
-            SET status = 'FULFILLING', claimed_at = #{claimedAt}, shipping_order_id = #{shippingOrderId},
-                updated_at = CURRENT_TIMESTAMP(3)
-            WHERE id = #{benefitId} AND status = 'CLAIM_PENDING' AND shipping_order_id IS NULL
-              AND claim_deadline IS NOT NULL AND claim_deadline > #{claimedAt}
-            """)
-    int markClaimed(@Param("benefitId") long benefitId,
-                    @Param("shippingOrderId") long shippingOrderId,
-                    @Param("claimedAt") LocalDateTime claimedAt);
-
-    @Update("""
-            UPDATE user_benefit
-            SET status = 'CLAIM_EXPIRED', updated_at = CURRENT_TIMESTAMP(3)
-            WHERE id = #{benefitId}
-              AND status = 'CLAIM_PENDING'
-              AND claim_deadline IS NOT NULL
-              AND claim_deadline <= #{now}
-            """)
-    int markClaimExpired(@Param("benefitId") long benefitId, @Param("now") LocalDateTime now);
 
 }

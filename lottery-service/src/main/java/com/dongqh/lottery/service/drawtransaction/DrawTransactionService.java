@@ -7,6 +7,7 @@ import com.dongqh.lottery.enums.draworder.DrawOrderStatus;
 import com.dongqh.lottery.mapper.draworder.DrawOrderMapper;
 import com.dongqh.lottery.domain.po.drawtransaction.DrawRecordRow;
 import com.dongqh.lottery.domain.po.drawtransaction.UserBenefitRow;
+import com.dongqh.lottery.domain.po.draworder.DrawOrderRow;
 import com.dongqh.lottery.enums.drawtransaction.BenefitStatus;
 import com.dongqh.lottery.enums.drawtransaction.DrawResultType;
 import com.dongqh.lottery.mapper.drawtransaction.ActivityPrizeInventoryMapper;
@@ -16,13 +17,12 @@ import com.dongqh.lottery.domain.model.drawtransaction.DrawExecutionContext;
 import com.dongqh.lottery.domain.model.drawtransaction.DrawExecutionResult;
 import com.dongqh.lottery.domain.model.drawtransaction.DrawPrizeCandidate;
 import com.dongqh.lottery.domain.model.drawtransaction.DrawResultItem;
-import com.dongqh.lottery.enums.prizecatalog.RewardType;
 import com.dongqh.lottery.exception.LotteryDomainException;
 import com.dongqh.lottery.enums.LotteryErrorCode;
 import com.dongqh.lottery.outbox.event.DrawConfirmedEvent;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
 import com.dongqh.lottery.outbox.event.DrawEventType;
-import com.dongqh.lottery.outbox.event.PrizeFulfillmentRequestedEvent;
+import com.dongqh.lottery.outbox.event.PrizeRewardRequestedEvent;
 import com.dongqh.lottery.outbox.service.OutboxService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -60,14 +60,42 @@ public class DrawTransactionService {
         List<WeightedPrize> weights = context.prizes().stream()
                 .map(DrawPrizeCandidate::toWeightedPrize)
                 .toList();
-        List<DrawResultItem> results = new ArrayList<>(context.drawCount());
-
+        List<DrawPrizeCandidate> selected = new ArrayList<>(context.drawCount());
         for (int sequence = 1; sequence <= context.drawCount(); sequence++) {
-
             DrawCandidate candidate = drawEngine.select(weights, context.noWinWeight());
+            selected.add(resolveSelectedPrize(candidate, context.prizes()));
+        }
+        return persistExecution(context, selected);
+    }
 
-            DrawPrizeCandidate wonPrize = resolveFinalWin(candidate, context.prizes());
+    /**
+     * Stream-consumer entry point. The selected outcomes have already passed the Redis Lua stock gate.
+     * MySQL still applies the conditional decrement as the durable final guard.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public DrawExecutionResult execute(DrawExecutionContext context, List<DrawPrizeCandidate> reservedPrizes) {
+        if (reservedPrizes == null || reservedPrizes.size() != context.drawCount()) {
+            throw new LotteryDomainException(LotteryErrorCode.DRAW_TRANSACTION_FAILED);
+        }
+        DrawOrderRow order = orderMapper.selectByRequestIdForUpdate(context.requestId());
+        if (order == null || !Long.valueOf(context.orderId()).equals(order.getId())) {
+            throw new LotteryDomainException(LotteryErrorCode.DRAW_TRANSACTION_FAILED);
+        }
+        if (order.getStatus() != DrawOrderStatus.PROCESSING) {
+            return new DrawExecutionResult(context.orderId(), context.requestId(), order.getStatus(),
+                    order.getCompletedAt(), List.of());
+        }
+        return persistExecution(context, reservedPrizes);
+    }
 
+    private DrawExecutionResult persistExecution(DrawExecutionContext context,
+                                                  List<DrawPrizeCandidate> selectedPrizes) {
+        if (selectedPrizes.size() != context.drawCount()) {
+            throw new LotteryDomainException(LotteryErrorCode.DRAW_TRANSACTION_FAILED);
+        }
+        List<DrawResultItem> results = new ArrayList<>(context.drawCount());
+        for (int sequence = 1; sequence <= context.drawCount(); sequence++) {
+            DrawPrizeCandidate wonPrize = resolveFinalWin(selectedPrizes.get(sequence - 1), context.prizes());
             results.add(persistResult(context, sequence, wonPrize));
         }
 
@@ -84,17 +112,26 @@ public class DrawTransactionService {
                 context.drawTime(), results);
     }
 
-    private DrawPrizeCandidate resolveFinalWin(DrawCandidate candidate, List<DrawPrizeCandidate> candidates) {
-        if (candidate.type() == DrawCandidate.Type.NO_WIN) {
-            return null;
-        }
-        DrawPrizeCandidate selectedCandidate = candidates.stream()
+    private DrawPrizeCandidate resolveFinalWin(DrawPrizeCandidate selectedCandidate,
+                                                List<DrawPrizeCandidate> candidates) {
+        if (selectedCandidate == null) return null;
+        DrawPrizeCandidate candidateSnapshot = candidates.stream()
+                .filter(prize -> prize.activityPrizeId() == selectedCandidate.activityPrizeId()
+                        && prize.prizeId() == selectedCandidate.prizeId())
+                .findFirst()
+                .orElseThrow(() -> new LotteryDomainException(LotteryErrorCode.DRAW_TRANSACTION_FAILED));
+        return inventoryMapper.decrementIfAvailable(candidateSnapshot.activityPrizeId()) == 1
+                ? candidateSnapshot : null;
+    }
+
+    private DrawPrizeCandidate resolveSelectedPrize(DrawCandidate candidate,
+                                                     List<DrawPrizeCandidate> candidates) {
+        if (candidate.type() == DrawCandidate.Type.NO_WIN) return null;
+        return candidates.stream()
                 .filter(prize -> prize.activityPrizeId() == candidate.activityPrizeId()
                         && prize.prizeId() == candidate.prizeId())
                 .findFirst()
                 .orElseThrow(() -> new LotteryDomainException(LotteryErrorCode.DRAW_TRANSACTION_FAILED));
-        return inventoryMapper.decrementIfAvailable(selectedCandidate.activityPrizeId()) == 1
-                ? selectedCandidate : null;
     }
 
     private DrawResultItem persistResult(DrawExecutionContext context, int sequence, DrawPrizeCandidate prize) {
@@ -114,8 +151,7 @@ public class DrawTransactionService {
         Long benefitId = prize == null ? null : persistPendingBenefit(context, record, prize);
         return new DrawResultItem(record.getId(), sequence, record.getResultType(), record.getPrizeId(),
                 prize == null ? null : prize.prizeName(), prize == null ? null : prize.prizeType(),
-                prize == null ? null : prize.prizeImageUrl(), benefitId,
-                prize != null && prize.rewardType() == RewardType.PRODUCT ? prize.rewardTargetId() : null);
+                prize == null ? null : prize.prizeImageUrl(), benefitId);
     }
 
     private Long persistPendingBenefit(DrawExecutionContext context, DrawRecordRow record,
@@ -140,6 +176,6 @@ public class DrawTransactionService {
     private void appendFulfillmentEvent(DrawExecutionContext context, DrawResultItem item) {
         outboxService.append(DrawEventEnvelope.create(DrawEventType.PRIZE_FULFILLMENT_REQUESTED,
                 context.requestId(), context.userId(), context.activityId(), context.orderId(), context.drawTime(),
-                new PrizeFulfillmentRequestedEvent(item.benefitId(), item.recordId(), item.prizeId()), objectMapper));
+                new PrizeRewardRequestedEvent(item.benefitId(), item.recordId(), item.prizeId()), objectMapper));
     }
 }

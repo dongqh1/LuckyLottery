@@ -34,15 +34,12 @@ new Vue({
         priceCent: 0, discountBasisPoints: 9000, dailyDrawBonus: 0, pointsMultiplierBasisPoints: 10000
       },
       membershipProducts: [],
-      pointsOfferForm: { hmallItemId: null, unitPoints: 100, availableStock: 100 },
-      pointsItemOptions: [], pointsItemSearchLoading: false, pointsItemSearchSequence: 0, pointsItemSearchError: '',
-      pointsOffers: [],
       adjustmentForm: { userId: null, delta: 0, businessId: '', reason: '' },
       reverseForm: { redemptionNo: '', reversalNo: '', reason: '' },
       lastAdjustment: null, lastReversal: null,
-      couponBusy: false, issueBusy: false, membershipBusy: false, pointsOfferBusy: false,
+      couponBusy: false, issueBusy: false, membershipBusy: false,
       adjustmentBusy: false, reverseBusy: false,
-      couponError: '', issueError: '', membershipError: '', pointsError: '', adjustmentError: '', reverseError: ''
+      couponError: '', issueError: '', membershipError: '', adjustmentError: '', reverseError: ''
     };
   },
   created: function () {
@@ -64,40 +61,32 @@ new Vue({
     searchCouponItems: function (keyword) {
       return this.searchMallItems(keyword, 'coupon');
     },
-    searchPointsItems: function (keyword) {
-      return this.searchMallItems(keyword, 'points');
-    },
-    searchMallItems: async function (keyword, target) {
+    searchMallItems: async function (keyword) {
       var query = (keyword || '').trim();
-      var optionsKey = target === 'coupon' ? 'couponItemOptions' : 'pointsItemOptions';
-      var loadingKey = target === 'coupon' ? 'couponItemSearchLoading' : 'pointsItemSearchLoading';
-      var sequenceKey = target === 'coupon' ? 'couponItemSearchSequence' : 'pointsItemSearchSequence';
-      var errorKey = target === 'coupon' ? 'couponItemSearchError' : 'pointsItemSearchError';
-      var form = target === 'coupon' ? this.couponForm : this.pointsOfferForm;
       if (!query) {
-        this[sequenceKey] += 1;
-        this[optionsKey] = [];
-        this[loadingKey] = false;
-        this[errorKey] = '';
+        this.couponItemSearchSequence += 1;
+        this.couponItemOptions = [];
+        this.couponItemSearchLoading = false;
+        this.couponItemSearchError = '';
         return;
       }
-      var sequence = ++this[sequenceKey];
-      this[loadingKey] = true;
-      this[errorKey] = '';
+      var sequence = ++this.couponItemSearchSequence;
+      this.couponItemSearchLoading = true;
+      this.couponItemSearchError = '';
       try {
         var response = await axios.get('/search/list', {params: {key: query, pageNo: 1, pageSize: 20}});
-        if (sequence !== this[sequenceKey]) return;
+        if (sequence !== this.couponItemSearchSequence) return;
         var page = requestData(response) || {};
         var results = Array.isArray(page) ? page : (page.list || page.records || []);
-        var selected = this[optionsKey].find(function (item) {
-          return Number(item.id) === Number(form.hmallItemId);
-        });
-        this[optionsKey] = selected && !results.some(function (item) { return Number(item.id) === Number(selected.id); })
+        var selected = this.couponItemOptions.find(function (item) {
+          return Number(item.id) === Number(this.couponForm.hmallItemId);
+        }, this);
+        this.couponItemOptions = selected && !results.some(function (item) { return Number(item.id) === Number(selected.id); })
           ? [selected].concat(results) : results;
       } catch (error) {
-        if (sequence === this[sequenceKey]) this[errorKey] = this.errorText(error, '商城商品搜索失败');
+        if (sequence === this.couponItemSearchSequence) this.couponItemSearchError = this.errorText(error, '商城商品搜索失败');
       } finally {
-        if (sequence === this[sequenceKey]) this[loadingKey] = false;
+        if (sequence === this.couponItemSearchSequence) this.couponItemSearchLoading = false;
       }
     },
     login: async function () {
@@ -118,7 +107,7 @@ new Vue({
       location.reload();
     },
     loadLists: async function () {
-      await Promise.all([this.loadMembershipProducts(), this.loadPointsOffers()]);
+      await this.loadMembershipProducts();
     },
     loadMembershipProducts: async function () {
       this.membershipError = '';
@@ -127,15 +116,6 @@ new Vue({
         this.membershipProducts = requestData(response) || [];
       } catch (error) {
         this.membershipError = this.errorText(error, '会员商品加载失败');
-      }
-    },
-    loadPointsOffers: async function () {
-      this.pointsError = '';
-      try {
-        var response = await axios.get('/marketing/points/offers');
-        this.pointsOffers = requestData(response) || [];
-      } catch (error) {
-        this.pointsError = this.errorText(error, '积分兑换商品加载失败');
       }
     },
     createCouponTemplate: async function () {
@@ -234,28 +214,6 @@ new Vue({
         this.membershipError = this.errorText(error, '创建会员商品失败');
       } finally {
         this.membershipBusy = false;
-      }
-    },
-    createPointsOffer: async function () {
-      var form = this.pointsOfferForm;
-      this.pointsError = '';
-      if (!Number.isInteger(Number(form.hmallItemId)) || Number(form.hmallItemId) <= 0
-          || Number(form.unitPoints) <= 0 || Number(form.availableStock) <= 0) {
-        this.pointsError = '请搜索并选择商城商品，并填写有效的兑换积分和库存';
-        return;
-      }
-      this.pointsOfferBusy = true;
-      try {
-        await axios.post('/marketing/admin/points/offers', {
-          hmallItemId: Number(form.hmallItemId), unitPoints: Number(form.unitPoints),
-          availableStock: Number(form.availableStock)
-        });
-        await this.loadPointsOffers();
-        this.$message.success('积分兑换商品已创建');
-      } catch (error) {
-        this.pointsError = this.errorText(error, '创建积分兑换商品失败');
-      } finally {
-        this.pointsOfferBusy = false;
       }
     },
     adjustPoints: async function () {

@@ -8,7 +8,6 @@ public class ActivityPrizeCatalogRow {
     private PrizeType prizeType;
     private String imageUrl;
     private Integer sortOrder;
-    private Long hmallItemId;
 
     public Long getPrizeId() { return prizeId; }
     public void setPrizeId(Long prizeId) { this.prizeId = prizeId; }
@@ -20,6 +19,4 @@ public class ActivityPrizeCatalogRow {
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public Integer getSortOrder() { return sortOrder; }
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
-    public Long getHmallItemId() { return hmallItemId; }
-    public void setHmallItemId(Long hmallItemId) { this.hmallItemId = hmallItemId; }
 }

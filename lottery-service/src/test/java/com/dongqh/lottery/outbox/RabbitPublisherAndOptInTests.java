@@ -1,6 +1,5 @@
 package com.dongqh.lottery.outbox;
 
-import com.dongqh.hmapi.messaging.FulfillmentStatusRabbitTopology;
 import com.dongqh.lottery.outbox.config.LotteryOutboxRabbitConfiguration;
 import com.dongqh.lottery.outbox.event.DrawConfirmedEvent;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Binding;
-import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.core.Queue;
@@ -59,45 +57,26 @@ class RabbitPublisherAndOptInTests {
     }
 
     @Test
-    void topologyKeepsDurableQueuesDeadLettersAndFulfillmentStatusBindings() {
+    void topologyKeepsDurableDrawAndRewardQueuesWithDeadLetters() {
         var resources = new LotteryOutboxRabbitConfiguration().lotteryRabbitDeclarables()
                 .getDeclarables();
         assertThat(resources).filteredOn(TopicExchange.class::isInstance)
                 .extracting(item -> ((TopicExchange) item).getName())
                 .containsExactlyInAnyOrder(LotteryRabbitTopology.EVENT_EXCHANGE,
                         LotteryRabbitTopology.DEAD_LETTER_EXCHANGE);
-        assertThat(resources).filteredOn(DirectExchange.class::isInstance)
-                .extracting(item -> ((DirectExchange) item).getName())
-                .containsExactlyInAnyOrder(FulfillmentStatusRabbitTopology.EXCHANGE,
-                        FulfillmentStatusRabbitTopology.DEAD_LETTER_EXCHANGE);
         Queue main = resources.stream().filter(Queue.class::isInstance).map(Queue.class::cast)
                 .filter(queue -> queue.getName().equals(LotteryRabbitTopology.EVENT_QUEUE))
                 .findFirst().orElseThrow();
         assertThat(main.isDurable()).isTrue();
         assertThat(main.getArguments()).containsEntry("x-dead-letter-exchange",
                 LotteryRabbitTopology.DEAD_LETTER_EXCHANGE);
-        Queue fulfillmentStatusQueue = resources.stream().filter(Queue.class::isInstance).map(Queue.class::cast)
-                .filter(queue -> queue.getName().equals(FulfillmentStatusRabbitTopology.QUEUE))
-                .findFirst().orElseThrow();
-        assertThat(fulfillmentStatusQueue.isDurable()).isTrue();
-        assertThat(fulfillmentStatusQueue.getArguments())
-                .containsEntry("x-dead-letter-exchange", FulfillmentStatusRabbitTopology.DEAD_LETTER_EXCHANGE)
-                .containsEntry("x-dead-letter-routing-key", FulfillmentStatusRabbitTopology.DEAD_LETTER_ROUTING_KEY);
-        Queue fulfillmentStatusDeadLetterQueue = resources.stream().filter(Queue.class::isInstance)
-                .map(Queue.class::cast)
-                .filter(queue -> queue.getName().equals(FulfillmentStatusRabbitTopology.DEAD_LETTER_QUEUE))
-                .findFirst().orElseThrow();
-        assertThat(fulfillmentStatusDeadLetterQueue.isDurable()).isTrue();
         assertThat(resources).filteredOn(Binding.class::isInstance)
                 .extracting(item -> ((Binding) item).getExchange() + ":" + ((Binding) item).getRoutingKey())
                 .containsExactlyInAnyOrder(
                         LotteryRabbitTopology.EVENT_EXCHANGE + ":" + LotteryRabbitTopology.DRAW_CONFIRMED_KEY,
                         LotteryRabbitTopology.EVENT_EXCHANGE + ":" + LotteryRabbitTopology.DRAW_RELEASE_REQUESTED_KEY,
                         LotteryRabbitTopology.EVENT_EXCHANGE + ":" + LotteryRabbitTopology.PRIZE_FULFILLMENT_REQUESTED_KEY,
-                        LotteryRabbitTopology.DEAD_LETTER_EXCHANGE + ":#",
-                        FulfillmentStatusRabbitTopology.EXCHANGE + ":" + FulfillmentStatusRabbitTopology.ROUTING_KEY,
-                        FulfillmentStatusRabbitTopology.DEAD_LETTER_EXCHANGE + ":"
-                                + FulfillmentStatusRabbitTopology.DEAD_LETTER_ROUTING_KEY);
+                        LotteryRabbitTopology.DEAD_LETTER_EXCHANGE + ":#");
     }
 
     @Test

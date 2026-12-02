@@ -38,9 +38,9 @@ public class MembershipRewardGrantService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void grant(String fulfillmentNo, long userId, Long productId, String productCode,
+    public void grant(String businessNo, long userId, Long productId, String productCode,
                       int durationDays, int quantity) {
-        if (fulfillmentNo == null || fulfillmentNo.isBlank() || fulfillmentNo.length() > 64
+        if (businessNo == null || businessNo.isBlank() || businessNo.length() > 64
                 || userId <= 0 || (productId == null && (productCode == null || productCode.isBlank()))
                 || (productId != null && productId <= 0) || durationDays <= 0
                 || quantity <= 0 || quantity > 100) {
@@ -60,9 +60,9 @@ public class MembershipRewardGrantService {
         }
 
         for (int index = 1; index <= quantity; index++) {
-            String businessNo = "LR-M-" + UUID.nameUUIDFromBytes(
-                    (fulfillmentNo + ":" + index).getBytes(StandardCharsets.UTF_8));
-            MembershipGrantRecord existing = grants.selectByBusinessNoForUpdate(businessNo);
+            String grantNo = "LR-M-" + UUID.nameUUIDFromBytes(
+                    (businessNo + ":" + index).getBytes(StandardCharsets.UTF_8));
+            MembershipGrantRecord existing = grants.selectByBusinessNoForUpdate(grantNo);
             if (existing != null) {
                 if (!Objects.equals(existing.getUserId(), userId)
                         || !Objects.equals(existing.getMembershipProductId(), product.getId())) {
@@ -70,7 +70,7 @@ public class MembershipRewardGrantService {
                 }
                 continue;
             }
-            grantOne(businessNo, userId, product, durationDays, LocalDateTime.now());
+            grantOne(grantNo, userId, product, durationDays, LocalDateTime.now());
         }
     }
 

@@ -45,14 +45,13 @@ public interface ActivityCatalogQueryMapper {
                    p.prize_name AS prize_name,
                    p.prize_type AS prize_type,
                    p.image_url AS image_url,
-                   ap.sort_order AS sort_order,
-                   CASE WHEN rd.reward_type = 'PRODUCT' THEN rd.target_id END AS hmall_item_id
+                   ap.sort_order AS sort_order
             FROM marketing_activity_prize ap
             JOIN marketing_prize p ON p.id = ap.prize_id
-            LEFT JOIN reward_definition rd ON rd.id = p.reward_definition_id
             WHERE ap.activity_id = #{activityId}
               AND ap.remaining_stock > 0
               AND p.status = 1
+              AND p.prize_type <> 'PHYSICAL'
             ORDER BY ap.sort_order ASC, ap.id ASC
             LIMIT 100
             """)
@@ -61,8 +60,7 @@ public interface ActivityCatalogQueryMapper {
             @Result(property = "prizeName", column = "prize_name"),
             @Result(property = "prizeType", column = "prize_type"),
             @Result(property = "imageUrl", column = "image_url"),
-            @Result(property = "sortOrder", column = "sort_order"),
-            @Result(property = "hmallItemId", column = "hmall_item_id")
+            @Result(property = "sortOrder", column = "sort_order")
     })
     List<ActivityPrizeCatalogRow> listVisiblePrizes(@Param("activityId") long activityId);
 }

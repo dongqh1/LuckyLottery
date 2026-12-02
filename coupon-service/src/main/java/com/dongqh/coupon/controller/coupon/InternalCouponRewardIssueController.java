@@ -18,7 +18,7 @@ public class InternalCouponRewardIssueController {
 
     @PostMapping("/issue")
     public void issue(@RequestBody CouponRewardIssueRequest request) {
-        coupons.issueReward(request.fulfillmentNo(), request.targetUserId(), request.couponTemplateId(),
+        coupons.issueReward(request.businessNo(), request.targetUserId(), request.couponTemplateId(),
                 request.couponTemplateCode(), request.quantity());
     }
 }

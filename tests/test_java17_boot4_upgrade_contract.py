@@ -10,7 +10,6 @@ MODULES = (
     "hm-security", "mall-backend", "item-service", "hm-api", "hm-gateway",
     "cart-service", "user-service", "trade-service", "pay-service",
     "lottery-service", "points-service", "coupon-service", "membership-service",
-    "fulfillment-service",
 )
 SCRATCH_DIRS = {".codex-progress", ".superpowers"}
 ROOT_PLATFORM_PROPERTIES = {
@@ -65,7 +64,6 @@ MODULE_PARENT_CHAINS = {
     "points-service/pom.xml": ROOT_PARENT,
     "coupon-service/pom.xml": ROOT_PARENT,
     "membership-service/pom.xml": ROOT_PARENT,
-    "fulfillment-service/pom.xml": ROOT_PARENT,
     "mall-backend/hm-common/pom.xml": ("com.heima", "hmall", "1.0.0", "../pom.xml"),
     "mall-backend/hm-service/pom.xml": ("com.heima", "hmall", "1.0.0", "../pom.xml"),
 }
@@ -214,7 +212,6 @@ class Java17Boot4UpgradeContractTest(unittest.TestCase):
             "trade-service/Dockerfile", "pay-service/Dockerfile",
             "lottery-service/Dockerfile", "points-service/Dockerfile",
             "coupon-service/Dockerfile", "membership-service/Dockerfile",
-            "fulfillment-service/Dockerfile",
         ]
         for path in dockerfiles:
             with self.subTest(path=path):

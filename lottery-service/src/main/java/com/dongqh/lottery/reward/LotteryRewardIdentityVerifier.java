@@ -6,7 +6,7 @@ import com.dongqh.lottery.domain.po.drawtransaction.DrawRecordRow;
 import com.dongqh.lottery.domain.po.drawtransaction.UserBenefitRow;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
 import com.dongqh.lottery.outbox.event.DrawEventType;
-import com.dongqh.lottery.outbox.event.PrizeFulfillmentRequestedEvent;
+import com.dongqh.lottery.outbox.event.PrizeRewardRequestedEvent;
 import org.springframework.stereotype.Component;
 
 import java.util.Objects;
@@ -15,7 +15,7 @@ import java.util.Objects;
 @Component
 public final class LotteryRewardIdentityVerifier {
     public ValidatedLotteryReward validate(DrawEventEnvelope envelope,
-            PrizeFulfillmentRequestedEvent payload, DrawOrderRow order,
+            PrizeRewardRequestedEvent payload, DrawOrderRow order,
             DrawRecordRow record, UserBenefitRow benefit) {
         Objects.requireNonNull(envelope, "envelope");
         Objects.requireNonNull(payload, "payload");

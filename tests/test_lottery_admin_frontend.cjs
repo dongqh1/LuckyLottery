@@ -74,26 +74,9 @@ test('the prize page replaces reward ID linking with one prize form', async () =
   assert.ok(!html.includes('抽奖机会管理'));
   assert.ok(!html.includes('label="图片地址"'));
   assert.ok(html.includes('type="file"'));
-  assert.ok(html.includes('输入商品关键词搜索'));
+  assert.doesNotMatch(html, /value="PRODUCT"|searchProducts|选择商品/);
   assert.ok(html.includes('会员等级'));
   assert.ok(html.includes('会员天数'));
-});
-
-test('searching products uses the e-commerce keyword search API', async () => {
-  let request;
-  const app = mount({
-    get: async (url, config) => {
-      request = {url, params: config.params};
-      return {data: {list: [{id: 42, name: '无线耳机', price: 12900, stock: 8}], total: 1}};
-    },
-  });
-
-  await app.searchProducts('无线耳机');
-
-  assert.equal(request.url, '/search/list');
-  assert.equal(request.params.key, '无线耳机');
-  assert.equal(app.productOptions[0].id, 42);
-  assert.equal(app.productOptionLabel(app.productOptions[0]), '无线耳机 · ¥129.00');
 });
 
 test('prize image link opens the local file picker', () => {
@@ -148,9 +131,8 @@ test('opening the prize coupon selector loads existing enabled templates', async
   assert.equal(app.couponOptions[0].templateName, '夏日券');
 });
 
-test('reward pickers render product price and coupon discount in the dropdown', () => {
+test('coupon picker shows the coupon discount in the dropdown', () => {
   const html = fs.readFileSync(path.join(adminRoot, 'marketing.html'), 'utf8');
-  assert.ok(html.includes('productOptionLabel(item)'));
   assert.ok(html.includes('couponOptionLabel(coupon)'));
   assert.ok(html.includes('输入优惠券名称或编码搜索'));
   assert.doesNotMatch(html, /优惠券模板 ID/);
@@ -160,7 +142,7 @@ test('reward pickers render product price and coupon discount in the dropdown', 
   assert.equal(app.formatCouponValue({couponType: 'NO_THRESHOLD', discountCent: 500}), '¥5.00 无门槛');
 });
 
-test('creating a prize sends display and fulfillment details in one request', async () => {
+test('creating a virtual prize sends display and reward details in one request', async () => {
   let sent;
   const app = mount({
     post: async (url, body) => {

@@ -55,7 +55,6 @@ class RequiredFilesContractTest(unittest.TestCase):
             "points-service/Dockerfile",
             "coupon-service/Dockerfile",
             "membership-service/Dockerfile",
-            "fulfillment-service/Dockerfile",
             "hm-gateway/Dockerfile",
             "nginx/Dockerfile",
             "nginx/nginx.conf",
@@ -518,7 +517,7 @@ class DockerfileContractTest(unittest.TestCase):
                     f"{service}-service/Dockerfile", "17"
                 )
         self.assert_multistage_java_build("mall-backend/hm-service/Dockerfile", "17")
-        for service in ("lottery", "points", "coupon", "membership", "fulfillment"):
+        for service in ("lottery", "points", "coupon", "membership"):
             with self.subTest(service=service):
                 self.assert_multistage_java_build(f"{service}-service/Dockerfile", "17")
         self.assert_multistage_java_build("hm-gateway/Dockerfile", "17")
@@ -586,7 +585,7 @@ class NginxRoutingContractTest(unittest.TestCase):
         )
         self.assertEqual(
             2,
-            self.conf.count("rewrite ^/api/(?!admin/shipping/|shipping/)(.*)$ /$1 break;"),
+            self.conf.count("rewrite ^/api/(.*)$ /$1 break;"),
         )
         self.assertNotIn("proxy_pass http://mall-service:8080", self.conf)
         for upstream in (
@@ -631,17 +630,16 @@ class NginxRoutingContractTest(unittest.TestCase):
         gateway_location = (
             r"location\s+\^~\s+/api/\s*\{\s*"
             r"set\s+\$gateway_backend\s+hm-gateway:8080;\s*"
-            r"rewrite\s+\^/api/\(\?!admin/shipping/\|shipping/\)\(\.\*\)\$\s+/\$1\s+break;\s*"
+            r"rewrite\s+\^/api/\(\.\*\)\$\s+/\$1\s+break;\s*"
             r"proxy_pass\s+http://\$gateway_backend;"
         )
         self.assertEqual(2, len(re.findall(marketing_location, self.conf)))
         self.assertEqual(2, len(re.findall(gateway_location, self.conf)))
 
-    def test_gateway_routes_logistics_and_excludes_signed_shipping_callback(self):
+    def test_gateway_has_no_standalone_logistics_route(self):
         application = read("hm-gateway/src/main/resources/application.yaml")
-        self.assertIn("- id: logistics-service", application)
-        self.assertIn("Path=/api/shipping/**,/api/admin/shipping/**", application)
-        self.assertIn("- POST /api/shipping/callbacks/logistics", application)
+        self.assertNotIn("logistics-service", application)
+        self.assertNotIn("/api/shipping/", application)
         self.assertNotIn("marketing-payment-callback-compat", application)
         self.assertNotIn("marketing-legacy", application)
 

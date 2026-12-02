@@ -6,7 +6,7 @@
         <artifactId>hmall</artifactId>
         <groupId>com.heima</groupId>
         <version>1.0.0</version>
-        <relativePath>../mall-backend/pom.xml</relativePath>
+        <relativePath>../hmall-parent/pom.xml</relativePath>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 

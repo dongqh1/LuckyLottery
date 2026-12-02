@@ -45,6 +45,6 @@ public class ActivityCatalogQueryService {
 
     private static ActivityPrizeCatalogView toPrizeView(ActivityPrizeCatalogRow prize) {
         return new ActivityPrizeCatalogView(prize.getPrizeId(), prize.getPrizeName(), prize.getPrizeType(),
-                prize.getImageUrl(), prize.getSortOrder(), prize.getHmallItemId());
+                prize.getImageUrl(), prize.getSortOrder());
     }
 }

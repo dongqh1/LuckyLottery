@@ -1,7 +1,6 @@
 package com.dongqh.trade.messaging;
 
 import com.dongqh.hmapi.dto.OrderCreatedMessage;
-import com.dongqh.hmapi.dto.OrderPaidMessage;
 import com.dongqh.trade.mapper.TradeMessageOutboxMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -22,11 +21,6 @@ public class TradeOutboxService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void append(OrderCreatedMessage event) {
         append(event.eventId().toString(), "ORDER_CREATED", event.orderId().toString(), event, event.occurredAt());
-    }
-
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void append(OrderPaidMessage event) {
-        append(event.eventId().toString(), "ORDER_PAID", event.orderId().toString(), event, event.paidAt());
     }
 
     private void append(String eventId, String eventType, String aggregateId, Object event,

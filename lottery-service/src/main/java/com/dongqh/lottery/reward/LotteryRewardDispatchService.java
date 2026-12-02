@@ -15,15 +15,13 @@ import com.dongqh.lottery.enums.drawtransaction.BenefitStatus;
 import com.dongqh.lottery.mapper.drawtransaction.DrawRecordMapper;
 import com.dongqh.lottery.mapper.drawtransaction.UserBenefitMapper;
 import com.dongqh.lottery.outbox.event.DrawEventEnvelope;
-import com.dongqh.lottery.outbox.event.PrizeFulfillmentRequestedEvent;
+import com.dongqh.lottery.outbox.event.PrizeRewardRequestedEvent;
 import com.dongqh.lottery.outbox.mapper.LotteryRewardQuarantineMapper;
 import com.dongqh.lottery.outbox.mapper.MessageConsumeRecordMapper;
 import com.dongqh.lottery.enums.prizecatalog.RewardType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.time.Duration;
-import java.time.LocalDateTime;
 
 @Service
 public class LotteryRewardDispatchService {
@@ -41,7 +39,6 @@ public class LotteryRewardDispatchService {
     private final MembershipClient memberships;
     private final DrawChanceReservationService drawChances;
     private final String consumerName;
-    private final Duration claimPeriod;
 
     public LotteryRewardDispatchService(DrawOrderMapper orders, DrawRecordMapper records,
             UserBenefitMapper benefits, LotteryRewardIdentityVerifier identities,
@@ -49,13 +46,9 @@ public class LotteryRewardDispatchService {
             LotteryRewardQuarantineMapper quarantines, MessageConsumeRecordMapper consumeRecords,
             CouponClient coupons, PointsClient points, MembershipClient memberships,
             DrawChanceReservationService drawChances,
-            @Value("${luckyhub.lottery.consumer-name:lottery-service}") String consumerName,
-            @Value("${luckyhub.lottery.claim-period:7d}") Duration claimPeriod) {
+            @Value("${luckyhub.lottery.consumer-name:lottery-service}") String consumerName) {
         if (consumerName == null || consumerName.isBlank()) {
             throw new IllegalArgumentException("consumerName must not be blank");
-        }
-        if (claimPeriod == null || claimPeriod.isZero() || claimPeriod.isNegative()) {
-            throw new IllegalArgumentException("claimPeriod must be positive");
         }
         this.orders = orders;
         this.records = records;
@@ -69,11 +62,10 @@ public class LotteryRewardDispatchService {
         this.memberships = memberships;
         this.drawChances = drawChances;
         this.consumerName = consumerName;
-        this.claimPeriod = claimPeriod;
     }
 
     @Transactional
-    public void dispatch(DrawEventEnvelope envelope, PrizeFulfillmentRequestedEvent payload) {
+    public void dispatch(DrawEventEnvelope envelope, PrizeRewardRequestedEvent payload) {
         String eventId = envelope.eventId().toString();
         UserBenefitRow benefit = benefits.selectByIdForUpdate(payload.benefitId());
         DrawRecordRow record = records.selectById(payload.drawRecordId());
@@ -96,7 +88,7 @@ public class LotteryRewardDispatchService {
         }
         if (reward.benefitStatus() != BenefitStatus.PENDING
                 && reward.benefitStatus() != BenefitStatus.GRANT_FAILED) {
-            throw new IllegalStateException("Lottery reward is not pending fulfillment");
+            throw new IllegalStateException("Lottery reward is not pending dispatch");
         }
 
         CurrentLotteryReward current;
@@ -132,7 +124,7 @@ public class LotteryRewardDispatchService {
                         current.membershipProduct().durationDays(), count));
                 transition(reward, BenefitStatus.AVAILABLE);
             }
-            case PRODUCT -> transitionClaimPending(reward);
+            case PRODUCT -> throw new IllegalStateException("Physical lottery prizes are disabled");
             case DRAW_CHANCE -> {
                 drawChances.credit(reward.userId(), rewardRequestNo(reward.benefitId()), quantity);
                 transition(reward, BenefitStatus.AVAILABLE);
@@ -141,18 +133,11 @@ public class LotteryRewardDispatchService {
     }
 
     private void quarantine(String eventId, DrawEventEnvelope envelope,
-                            PrizeFulfillmentRequestedEvent payload, UserBenefitRow benefit,
+                            PrizeRewardRequestedEvent payload, UserBenefitRow benefit,
                             RewardQuarantineReason reason) {
         quarantines.insertIfAbsent(eventId, envelope.requestId(), envelope.orderId(),
                 payload.drawRecordId(), payload.benefitId(), payload.prizeId(),
                 benefit == null ? null : benefit.getRewardDefinitionId(), reason.name());
-    }
-
-    private void transitionClaimPending(ValidatedLotteryReward reward) {
-        if (benefits.markClaimPending(reward.benefitId(), reward.benefitStatus(),
-                LocalDateTime.now().plus(claimPeriod)) != 1) {
-            throw new IllegalStateException("Lottery physical benefit state changed concurrently");
-        }
     }
 
     private void transition(ValidatedLotteryReward reward, BenefitStatus target) {

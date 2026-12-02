@@ -1,7 +1,6 @@
 package com.dongqh.points;
 
 import com.dongqh.hmapi.client.ItemClient;
-import com.dongqh.hmapi.client.LogisticsClient;
 import com.dongqh.hmapi.client.UserClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -24,6 +23,6 @@ class PointsServiceApplicationContractTests {
     void enablesRequiredFeignClients() {
         EnableFeignClients feignClients = PointsServiceApplication.class.getAnnotation(EnableFeignClients.class);
         assertThat(feignClients).isNotNull();
-        assertThat(feignClients.clients()).contains(ItemClient.class, UserClient.class, LogisticsClient.class);
+        assertThat(feignClients.clients()).contains(ItemClient.class, UserClient.class);
     }
 }

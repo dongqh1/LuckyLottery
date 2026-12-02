@@ -21,6 +21,6 @@ public class InternalPointsRewardController {
     @PostMapping("/credit")
     public void credit(@RequestBody PointsRewardCreditRequest request) {
         accounts.credit(new PointsMutationCommand(request.targetUserId(), PointsBusinessType.LOTTERY_REWARD,
-                request.fulfillmentNo(), request.points(), request.reason()));
+                request.businessNo(), request.points(), request.reason()));
     }
 }

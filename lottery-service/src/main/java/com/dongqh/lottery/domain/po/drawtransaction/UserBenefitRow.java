@@ -44,12 +44,6 @@ public class UserBenefitRow {
     private LocalDateTime obtainedAt;
     @TableField("expire_at")
     private LocalDateTime expireAt;
-    @TableField("claim_deadline")
-    private LocalDateTime claimDeadline;
-    @TableField("claimed_at")
-    private LocalDateTime claimedAt;
-    @TableField("shipping_order_id")
-    private Long shippingOrderId;
     @TableField("created_at")
     private LocalDateTime createdAt;
     @TableField("updated_at")
@@ -87,12 +81,6 @@ public class UserBenefitRow {
     public void setObtainedAt(LocalDateTime obtainedAt) { this.obtainedAt = obtainedAt; }
     public LocalDateTime getExpireAt() { return expireAt; }
     public void setExpireAt(LocalDateTime expireAt) { this.expireAt = expireAt; }
-    public LocalDateTime getClaimDeadline() { return claimDeadline; }
-    public void setClaimDeadline(LocalDateTime claimDeadline) { this.claimDeadline = claimDeadline; }
-    public LocalDateTime getClaimedAt() { return claimedAt; }
-    public void setClaimedAt(LocalDateTime claimedAt) { this.claimedAt = claimedAt; }
-    public Long getShippingOrderId() { return shippingOrderId; }
-    public void setShippingOrderId(Long shippingOrderId) { this.shippingOrderId = shippingOrderId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
